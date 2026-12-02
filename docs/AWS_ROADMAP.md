@@ -129,13 +129,17 @@
 
 - [x] Przygotować konfigurację wyboru magazynu w content/config.py: local albo s3 oraz wymagane ustawienia bucketa i kluczy. Sprawdzono 6 przypadków wyboru trybu i 8 przypadków ustawień S3. Pełna weryfikacja backendu przed pushem: 291 testów i Ruff poprawne; pozostaje znane ostrzeżenie Starlette/httpx.
 
-- [ ] Przygotować klienta S3 tworzonego dopiero przy wyborze S3, z ograniczonym czasem oczekiwania; bez stałych kluczy AWS w kodzie.
+- [x] Przygotować klienta S3 tworzonego na żądanie i zachowywanego w procesie: timeout połączenia 2 s, odczytu 3 s, jedna próba bez automatycznych ponowień. Test konfiguracji i ponownego użycia klienta oraz testy wyboru local/S3 poprawne; bez stałych kluczy AWS w kodzie.
 
-- [ ] Podłączyć wybór magazynu do endpointów newsów i filmów, zachowując lokalny podgląd; błędy S3 mają zwracać kontrolowane 503 bez zastępowania danych demo.
+- [x] Podłączyć wybór local/S3 do endpointu newsów; zachować lokalny podgląd i kontrolowane 503 bez zastępowania danych demo.
 
-- [ ] Sprawdzić integrację wyboru magazynu z endpointami i odpowiedzi 503 przy błędach konfiguracji testami bez połączeń AWS. Testy samych funkcji konfiguracji są już gotowe.
+- [ ] Podłączyć wybór local/S3 do endpointu filmów. Zapisany app/videos/routes.py nadal korzysta wyłącznie z FileVideoStore; konfiguracja S3 w CDK nie przełącza go automatycznie.
 
-- [ ] Przekazać bucket, klucze i wybór magazynu S3 do API z CDK. Obecne API nadal czyta lokalne pliki.
+- [x] Sprawdzić endpoint newsów z atrapą S3: poprawny odczyt 200 oraz 13 przypadków błędów odczytu i konfiguracji zwracających 503, bez ujawniania szczegółów i lokalnego fallbacku. Pełne testy backendu i Ruff: 310 testów poprawnych; znane ostrzeżenie Starlette/httpx pozostaje.
+
+- [ ] Sprawdzić endpoint filmów w trybie S3: poprawny odczyt oraz kontrolowane 503 przy błędach stanu i konfiguracji, bez połączeń AWS. Zadanie odłożono na życzenie użytkownika, ale pozostaje do wykonania przed wdrożeniem.
+
+- [x] Przekazać bucket, klucze i wybór magazynu S3 do API przez configureContentStateRead w content-state-access.ts i wywołanie w stacku. Po kompilacji i lokalnym synth użytkownik potwierdził: CONTENT_STATE_BACKEND=s3, odwołanie do bucketa obecne, NEWS_STATE_KEY=news/state.json i VIDEOS_STATE_KEY=videos/state.json. Uprawnienia API pozostają ograniczone do odczytu; bez bootstrap i deploy.
 
 - [ ] Przygotować warunkowy zapis S3 (ETag), trwałe rezerwacje prób i obsługę konfliktów bez resetowania budżetów; testy współbieżności i awarii.
 

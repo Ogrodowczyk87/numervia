@@ -17,3 +17,14 @@ export function grantContentStateRead(
     ]
   }));
 }
+
+
+export function configureContentStateRead(
+  bucket: s3.IBucket,
+  backendApi: lambda.Function
+): void {
+  backendApi.addEnvironment("CONTENT_STATE_BACKEND", "s3");
+  backendApi.addEnvironment("CONTENT_STATE_BUCKET", bucket.bucketName);
+  backendApi.addEnvironment("NEWS_STATE_KEY", NEWS_STATE_KEY);
+  backendApi.addEnvironment("VIDEOS_STATE_KEY", VIDEOS_STATE_KEY);
+}

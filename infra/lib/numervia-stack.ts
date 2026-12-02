@@ -13,7 +13,9 @@ import { createFrontendCachePolicy } from "./frontend-cache";
 import { createBackendApi } from "./backend-api";
 import { createBackendUrl } from "./backend-url";
 import { createContentStateBucket } from "./content-state";
-import { grantContentStateRead } from "./content-state-access";
+import { configureContentStateRead,
+         grantContentStateRead
+} from "./content-state-access";
 
 export class NumerviaStack extends Stack {
   constructor(scope: Construct, id: string, props?: StackProps) {
@@ -69,7 +71,7 @@ export class NumerviaStack extends Stack {
     );
 
     grantContentStateRead(contentStateBucket, backendApi);
-
+    configureContentStateRead(contentStateBucket, backendApi)
     const backendUrl = createBackendUrl(backendApi);
 
     new CfnOutput(this, "BackendUrl", {

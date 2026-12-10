@@ -133,7 +133,7 @@
 
 - [x] Podłączyć wybór local/S3 do endpointu newsów; zachować lokalny podgląd i kontrolowane 503 bez zastępowania danych demo.
 
-- [ ] Podłączyć wybór local/S3 do endpointu filmów. Zapisany app/videos/routes.py nadal korzysta wyłącznie z FileVideoStore; konfiguracja S3 w CDK nie przełącza go automatycznie.
+- [x] Podłączyć wybór local/S3 do endpointu filmów przez select_video_store i VideoReader; błędy konfiguracji oraz przygotowania klienta zwracają kontrolowane 503. Testy endpointu w trybie S3 pozostają osobnym otwartym zadaniem.
 
 - [x] Sprawdzić endpoint newsów z atrapą S3: poprawny odczyt 200 oraz 13 przypadków błędów odczytu i konfiguracji zwracających 503, bez ujawniania szczegółów i lokalnego fallbacku. Pełne testy backendu i Ruff: 310 testów poprawnych; znane ostrzeżenie Starlette/httpx pozostaje.
 
@@ -141,7 +141,15 @@
 
 - [x] Przekazać bucket, klucze i wybór magazynu S3 do API przez configureContentStateRead w content-state-access.ts i wywołanie w stacku. Po kompilacji i lokalnym synth użytkownik potwierdził: CONTENT_STATE_BACKEND=s3, odwołanie do bucketa obecne, NEWS_STATE_KEY=news/state.json i VIDEOS_STATE_KEY=videos/state.json. Uprawnienia API pozostają ograniczone do odczytu; bez bootstrap i deploy.
 
-- [ ] Przygotować warunkowy zapis S3 (ETag), trwałe rezerwacje prób i obsługę konfliktów bez resetowania budżetów; testy współbieżności i awarii.
+- [x] Przygotować content/s3_writer.py: zapis z IfMatch, limit 1 MiB, rozróżnienie konfliktów i awarii, bez ponawiania zapisu. Moduł zapisany i wysłany w commicie 7529f74.
+
+- [x] Zapisać tests/test_s3_writer.py: 10 przypadków poprawnego zapisu, konfliktów, awarii, pustego ETag i granicy rozmiaru przeszło; Ruff poprawny. Plik testowy pozostaje lokalny, bez commita.
+
+- [x] Dodać S3Object i read_s3_object_with_etag w content/s3_reader.py: dane i ETag z jednego odczytu, limit 1 MiB i zamykanie strumienia; dotychczasowy odczyt zachowany. Ruff, 7 dotychczasowych testów czytnika i 5 jednorazowych sprawdzeń nowej funkcji poprawne. Zmiana pozostaje lokalna, bez commita.
+
+- [ ] Zapisać testy odczytu z ETag w repozytorium: poprawny wynik, brak lub niepoprawny ETag, limity rozmiaru i awarie z zamknięciem strumienia.
+
+- [ ] Połączyć odczyt z ETag i zapis warunkowy w magazynach newsów i filmów: walidacja modeli, trwałe rezerwacje prób, obsługa konfliktów i niepewnego wyniku zapisu bez resetowania budżetów; testy współbieżności i awarii. Pierwszą inicjalizację przygotować jawnie, bez nadpisywania istniejącego stanu.
 
 - [ ] Dodać osobne funkcje odświeżające i harmonogramy oraz ich ograniczone uprawnienia i bezpieczną konfigurację kluczy dostawców; odczyt publicznego API pozostaje bez wywołań dostawców.
 

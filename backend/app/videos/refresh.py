@@ -11,6 +11,7 @@ from uuid import uuid4
 import httpx
 
 from app.content.readers import VideoReader
+from app.content.updaters import VideoUpdater
 from app.videos.state import (
     CATEGORIES,
     Category,
@@ -21,7 +22,6 @@ from app.videos.state import (
     VideoSnapshot,
     VideoState,
 )
-from app.videos.store import FileVideoStore
 
 INTERVAL = timedelta(hours=6)
 DAY = timedelta(hours=24)
@@ -103,7 +103,7 @@ class RefreshResult:
 
 
 async def refresh_category(
-    store: FileVideoStore,
+    store: VideoUpdater,
     category: Category,
     scheduled_at: datetime,
     now: datetime,

@@ -10,6 +10,7 @@ from uuid import uuid4
 import httpx
 
 from app.content.readers import NewsReader
+from app.content.updaters import NewsUpdater
 from app.news.providers import (
     Feed,
     NewsArticle,
@@ -19,7 +20,6 @@ from app.news.providers import (
     request_news,
 )
 from app.news.state import Attempt, FeedKey, NewsSnapshot, NewsState, StoredFeed
-from app.news.store import FileNewsStore
 
 INTERVAL = timedelta(hours=6)
 DAY = timedelta(hours=24)
@@ -74,7 +74,7 @@ async def fetch_live(provider: Provider, feed: Feed, token: str) -> list[NewsArt
 
 
 async def refresh_feed(
-    store: FileNewsStore,
+    store: NewsUpdater,
     key: FeedKey,
     scheduled_at: datetime,
     now: datetime,

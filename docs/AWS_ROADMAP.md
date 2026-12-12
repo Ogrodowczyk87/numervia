@@ -1,5 +1,20 @@
 # Numervia — plan pierwszego wdrożenia na AWS
 
+## Główne etapy do odhaczenia
+
+Najwięcej pozostało przy automatycznym odświeżaniu newsów i filmów. Kalkulator, hosting frontendu, Lambda API i konfiguracja odczytu S3 są przygotowane lokalnie. Etap odhaczyć dopiero po ukończeniu wszystkich jego części; szczegółowa lista znajduje się poniżej.
+
+- [ ] **1. Dokończyć aktualizowanie stanu w S3.** Zapis warunkowy, odczyt z ETag i ich testy są przygotowane. Pozostaje połączyć te elementy z rezerwacjami prób i obsługą konfliktów.
+- [ ] **2. Dodać zadania odświeżające i harmonogramy.** Osobne funkcje pobierające dane z zachowaniem limitów API, z ograniczonymi uprawnieniami i bezpiecznym dostępem do kluczy dostawców.
+- [ ] **3. Sprawdzić endpoint filmów w trybie S3.** Podłączenie jest w kodzie; przygotować testy poprawnego odczytu i błędów.
+- [ ] **4. Przygotować dane produkcyjne.** Zainicjalizować licznik YouTube po sprawdzeniu dostępnego limitu, potwierdzić warunki publikowania newsów i wyłączyć domyślne demo.
+- [ ] **5. Przebudować paczkę Lambda.** Zapisać powtarzalną procedurę i sprawdzić aktualny backend w kontenerze AWS.
+- [ ] **6. Zamknąć kontrolę jakości.** Skonfigurować ESLint frontendu, sprawdzić telefon, pełny widok widgetów, wydajność obrazów i ostrzeżenia zależności.
+- [ ] **7. Przejrzeć finalną infrastrukturę i koszty.** Ponowny synth, przegląd uprawnień, ochrona sekretów, rozliczenia konta i zakres istniejącego alarmu budżetowego.
+- [ ] **8. Zatwierdzić i wykonać pierwsze wdrożenie.** Po ukończeniu przygotowań uzyskać wyraźne polecenie wykonania bootstrap i deploy, opublikować frontend z właściwym adresem API oraz sprawdzić publiczną stronę.
+
+## Zasady korzystania z planu
+
 - Cel: opublikować kalkulator, newsy i filmy, a następnie aktualizować aplikację pod tym samym adresem.
 - Prowadzić wyłącznie listę punktów i ich statusów, bez dziennika realizacji.
 - Odhaczać zadania po sprawdzeniu wyniku; zachowywać przy punktach istotne ograniczenia i wyniki weryfikacji.
@@ -143,11 +158,11 @@
 
 - [x] Przygotować content/s3_writer.py: zapis z IfMatch, limit 1 MiB, rozróżnienie konfliktów i awarii, bez ponawiania zapisu. Moduł zapisany i wysłany w commicie 7529f74.
 
-- [x] Zapisać tests/test_s3_writer.py: 10 przypadków poprawnego zapisu, konfliktów, awarii, pustego ETag i granicy rozmiaru przeszło; Ruff poprawny. Plik testowy pozostaje lokalny, bez commita.
+- [x] Zapisać tests/test_s3_writer.py: 10 przypadków poprawnego zapisu, konfliktów, awarii, pustego ETag i granicy rozmiaru przeszło; Ruff poprawny. Testy zapisano i wysłano w commicie ef7af70.
 
-- [x] Dodać S3Object i read_s3_object_with_etag w content/s3_reader.py: dane i ETag z jednego odczytu, limit 1 MiB i zamykanie strumienia; dotychczasowy odczyt zachowany. Ruff, 7 dotychczasowych testów czytnika i 5 jednorazowych sprawdzeń nowej funkcji poprawne. Zmiana pozostaje lokalna, bez commita.
+- [x] Dodać S3Object i read_s3_object_with_etag w content/s3_reader.py: dane i ETag z jednego odczytu, limit 1 MiB i zamykanie strumienia; dotychczasowy odczyt zachowany. Ruff, 7 dotychczasowych testów czytnika i 5 jednorazowych sprawdzeń nowej funkcji poprawne. Zmianę zapisano i wysłano w commicie ef7af70.
 
-- [ ] Zapisać testy odczytu z ETag w repozytorium: poprawny wynik, brak lub niepoprawny ETag, limity rozmiaru i awarie z zamknięciem strumienia.
+- [x] Zapisać tests/test_s3_reader_etag.py: 12 przypadków obejmuje poprawny odczyt, brak/pusty/niepoprawny ETag, granicę 1 MiB i przekroczenia rozmiaru, przerwany strumień, timeout, brak obiektu i odmowę dostępu. Testy i Ruff poprawne; bez połączeń z AWS. Nowy plik pozostaje lokalny, bez commita.
 
 - [ ] Połączyć odczyt z ETag i zapis warunkowy w magazynach newsów i filmów: walidacja modeli, trwałe rezerwacje prób, obsługa konfliktów i niepewnego wyniku zapisu bez resetowania budżetów; testy współbieżności i awarii. Pierwszą inicjalizację przygotować jawnie, bez nadpisywania istniejącego stanu.
 

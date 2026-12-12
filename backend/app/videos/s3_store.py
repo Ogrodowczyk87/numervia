@@ -3,6 +3,7 @@
 from collections.abc import Callable
 from typing import Any, TypeVar
 
+from app.content.s3_initializer import create_s3_object
 from app.content.s3_reader import (
     S3StateUnavailable,
     read_s3_object,
@@ -53,6 +54,30 @@ class S3VideoStore:
         except (S3StateUnavailable, ValueError) as error:
             raise VideoStateUnavailable(
                 "Video state is missing, invalid or unreadable"
+            ) from error
+
+    def initialize(self, state: VideoState) -> None:
+        try:
+            payload = state.model_dump_json().encode()
+            validated = _parse_state(payload)
+
+            if validated.mode == "live" and (
+                validated.budget is None
+                or validated.quota_confirmed_at is None
+            ):
+                raise ValueError(
+                    "Live mode requires an explicit verified quota configuration"
+                )
+
+            create_s3_object(
+                self.client,
+                self.bucket,
+                self.key,
+                payload,
+            )
+        except (S3WriteUnavailable, ValueError) as error:
+            raise VideoStateUnavailable(
+                "Video state initialization could not be confirmed"
             ) from error
 
     def update(self, change: Callable[[VideoState], T]) -> T:

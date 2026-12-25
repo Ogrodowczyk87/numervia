@@ -4,8 +4,8 @@
 
 Najwięcej pozostało przy automatycznym odświeżaniu newsów i filmów. Kalkulator, hosting frontendu, Lambda API i konfiguracja odczytu S3 są przygotowane lokalnie. Etap odhaczyć dopiero po ukończeniu wszystkich jego części; szczegółowa lista znajduje się poniżej.
 
-- [ ] **1. Dokończyć aktualizowanie stanu w S3.** Zapis warunkowy, odczyt z ETag i ich testy są przygotowane. Pozostaje połączyć te elementy z rezerwacjami prób i obsługą konfliktów.
-- [ ] **2. Dodać zadania odświeżające i harmonogramy.** Osobne funkcje pobierające dane z zachowaniem limitów API, z ograniczonymi uprawnieniami i bezpiecznym dostępem do kluczy dostawców.
+- [x] **1. Dokończyć aktualizowanie stanu w S3.** Gotowe lokalnie: odczyt z ETag, zapis warunkowy, rezerwacje prób, obsługa konfliktów oraz jawna inicjalizacja bez nadpisywania istniejącego stanu. Sprawdzone testami na atrapach; pełny backend: 372 testy i Ruff poprawne. Bez wdrożenia AWS.
+- [ ] **2. Dodać zadania odświeżające i harmonogramy — W TOKU.** Gotowe lokalnie: odczyt czasu zdarzenia oraz zadania newsów i filmów z testami kolejności, budżetów i powtórzonych zdarzeń. Pozostały bezpieczny odczyt kluczy dostawców, handlery Lambda oraz definicje funkcji, ograniczonych uprawnień i harmonogramów w CDK.
 - [ ] **3. Sprawdzić endpoint filmów w trybie S3.** Podłączenie jest w kodzie; przygotować testy poprawnego odczytu i błędów.
 - [ ] **4. Przygotować dane produkcyjne.** Zainicjalizować licznik YouTube po sprawdzeniu dostępnego limitu, potwierdzić warunki publikowania newsów i wyłączyć domyślne demo.
 - [ ] **5. Przebudować paczkę Lambda.** Zapisać powtarzalną procedurę i sprawdzić aktualny backend w kontenerze AWS.
@@ -162,11 +162,17 @@ Najwięcej pozostało przy automatycznym odświeżaniu newsów i filmów. Kalkul
 
 - [x] Dodać S3Object i read_s3_object_with_etag w content/s3_reader.py: dane i ETag z jednego odczytu, limit 1 MiB i zamykanie strumienia; dotychczasowy odczyt zachowany. Ruff, 7 dotychczasowych testów czytnika i 5 jednorazowych sprawdzeń nowej funkcji poprawne. Zmianę zapisano i wysłano w commicie ef7af70.
 
-- [x] Zapisać tests/test_s3_reader_etag.py: 12 przypadków obejmuje poprawny odczyt, brak/pusty/niepoprawny ETag, granicę 1 MiB i przekroczenia rozmiaru, przerwany strumień, timeout, brak obiektu i odmowę dostępu. Testy i Ruff poprawne; bez połączeń z AWS. Nowy plik pozostaje lokalny, bez commita.
+- [x] Zapisać tests/test_s3_reader_etag.py: 12 przypadków obejmuje poprawny odczyt, brak/pusty/niepoprawny ETag, granicę 1 MiB i przekroczenia rozmiaru, przerwany strumień, timeout, brak obiektu i odmowę dostępu. Testy i Ruff poprawne; bez połączeń z AWS. Testy zapisano i wysłano w commicie 9a0c82c.
 
-- [ ] Połączyć odczyt z ETag i zapis warunkowy w magazynach newsów i filmów: walidacja modeli, trwałe rezerwacje prób, obsługa konfliktów i niepewnego wyniku zapisu bez resetowania budżetów; testy współbieżności i awarii. Pierwszą inicjalizację przygotować jawnie, bez nadpisywania istniejącego stanu.
+- [x] Połączyć odczyt z ETag i zapis warunkowy w magazynach newsów i filmów: walidacja modeli, rezerwacje prób, maksymalnie trzy podejścia przy konfliktach i zatrzymanie przy niepewnym zapisie. Wspólne interfejsy aktualizacji oraz testy zachowania cudzych rezerwacji i przepływu rezerwacja → pobranie → zapis wyniku gotowe dla newsów i filmów. Konflikt zapisu wyniku nie ponawia pobrania od dostawcy.
 
-- [ ] Dodać osobne funkcje odświeżające i harmonogramy oraz ich ograniczone uprawnienia i bezpieczną konfigurację kluczy dostawców; odczyt publicznego API pozostaje bez wywołań dostawców.
+- [x] Przygotować jawną inicjalizację obu magazynów przez IfNoneMatch="*", bez nadpisywania istniejącego stanu i resetowania przekazanych liczników. Stan filmów live wymaga budżetu i daty potwierdzenia limitu. Testy funkcji tworzenia obiektu i metod initialize obejmują konflikty, walidację, zachowanie rezerwacji i timeout bez ponawiania. Inicjalizacja oraz test odświeżania filmów zapisane i wysłane w commicie bc7bca3. To gotowy kod, nie potwierdzenie utworzenia danych produkcyjnych w AWS.
+
+- [x] Przygotować content/schedule.py oraz news/refresh_job.py i videos/refresh_job.py: kontrola czasu, pomijanie spóźnionych zdarzeń, sekwencyjne odświeżanie od najstarszych danych i użycie trwałych rezerwacji. Testy: 9 przypadków czasu, 7 zadania newsów i 9 zadania filmów, bez połączeń AWS i dostawców. Pełna weryfikacja backendu: 397 testów i Ruff poprawne; znane ostrzeżenie Starlette/httpx pozostaje.
+
+- [ ] Przygotować bezpieczny odczyt kluczy dostawców i osobne handlery Lambda uruchamiające zadania newsów oraz filmów; publiczne API nadal nie pobiera danych od dostawców.
+
+- [ ] Opisać w CDK osobne funkcje odświeżające, ich ograniczone uprawnienia do stanu i sekretów oraz harmonogramy z kontrolą ponowień i wieku zdarzeń. Sprawdzić konfigurację w lokalnym synth przed osobno zatwierdzonym wdrożeniem.
 
 - [ ] Zapisać powtarzalne budowanie paczki Lambda i przebudować ją po dodaniu Boto3 oraz adapterów; ponowić testy w kontenerze AWS. Dotychczasowa paczka build nie zawiera nowych zmian.
 

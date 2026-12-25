@@ -2,16 +2,18 @@
 
 ## Główne etapy do odhaczenia
 
-Najwięcej pozostało przy automatycznym odświeżaniu newsów i filmów. Kalkulator, hosting frontendu, Lambda API i konfiguracja odczytu S3 są przygotowane lokalnie. Etap odhaczyć dopiero po ukończeniu wszystkich jego części; szczegółowa lista znajduje się poniżej.
+Ukończono lokalnie 3 z 8 głównych etapów: aktualizowanie stanu S3, zadania odświeżające z harmonogramami oraz weryfikację endpointu filmów w trybie S3. Pozostaje 5 etapów, w tym pierwsze wdrożenie. W toku jest punkt 4: przygotowanie danych produkcyjnych. Odhaczenie oznacza przygotowanie i sprawdzenie lokalne, nie uruchomienie zasobów AWS. Szczegółowa lista znajduje się poniżej.
 
 - [x] **1. Dokończyć aktualizowanie stanu w S3.** Gotowe lokalnie: odczyt z ETag, zapis warunkowy, rezerwacje prób, obsługa konfliktów oraz jawna inicjalizacja bez nadpisywania istniejącego stanu. Sprawdzone testami na atrapach; pełny backend: 372 testy i Ruff poprawne. Bez wdrożenia AWS.
-- [ ] **2. Dodać zadania odświeżające i harmonogramy — W TOKU.** Gotowe lokalnie: odczyt czasu zdarzenia oraz zadania newsów i filmów z testami kolejności, budżetów i powtórzonych zdarzeń. Pozostały bezpieczny odczyt kluczy dostawców, handlery Lambda oraz definicje funkcji, ograniczonych uprawnień i harmonogramów w CDK.
-- [ ] **3. Sprawdzić endpoint filmów w trybie S3.** Podłączenie jest w kodzie; przygotować testy poprawnego odczytu i błędów.
-- [ ] **4. Przygotować dane produkcyjne.** Zainicjalizować licznik YouTube po sprawdzeniu dostępnego limitu, potwierdzić warunki publikowania newsów i wyłączyć domyślne demo.
+- [x] **2. Dodać zadania odświeżające i harmonogramy — GOTOWE LOKALNIE.** Handlery newsów i filmów, odczyt SecureString z SSM, ograniczone role, dwie Lambdy i harmonogramy co 6 h UTC z kontrolą czasu oraz ponowień. Harmonogramy domyślnie wyłączone; bez zasobów AWS i wywołań live. Backend: 411 testów i Ruff; kompilacja, test infrastruktury i synth poprawne. Instrukcja: docs/CONTENT_REFRESH.md. Utworzenie sekretów i stanu live oraz włączenie zadań pozostają częścią przygotowania i wdrożenia.
+- [x] **3. Sprawdzić endpoint filmów w trybie S3 — GOTOWE LOKALNIE.** Dwa przypadki poprawnego odczytu (komplet i część kategorii), siedem przypadków błędów stanu/S3 oraz sześć błędów konfiguracji. Potwierdzono odpowiedzi 200/503, brak lokalnego fallbacku, zapisu S3 i wywołań YouTube. Pełny backend: 426 testów i Ruff poprawne; testy na atrapach, bez AWS.
+- [ ] **4. Przygotować dane produkcyjne.** Zainicjalizować stan live i licznik YouTube po sprawdzeniu dostępnego limitu, potwierdzić warunki publikowania newsów, przygotować klucze dostawców jako parametry SSM SecureString i wyłączyć domyślne demo. Wartości sekretów pozostają poza repozytorium.
+- [x] W ramach punktu 4 potwierdzić limit Search Queries YouTube: 100/dzień, bieżące wykorzystanie 0; użytkownik potwierdził brak innych wywołań projektu w ostatnich 24 godzinach. Utworzyć i zweryfikować lokalny stan videos-live.json: tryb live, budżet 80, potwierdzony limit, zero prób. Nie pobrano filmów; lokalny plik pozostaje poza Gitem. Stan produkcyjny w S3 nie został utworzony.
+- [ ] W ramach punktu 4 wyjaśnić warunki publicznego cache newsów na planach Free: Currents nie obejmuje domyślnie tymczasowego cache, a ogólne warunki Marketaux nie potwierdzają planowanego zakresu. Uzyskać potwierdzenie od dostawców przed włączeniem produkcyjnych newsów. Źródła: [Currents](https://currentsapi.services/en/product/price), [Marketaux](https://www.marketaux.com/tos).
 - [ ] **5. Przebudować paczkę Lambda.** Zapisać powtarzalną procedurę i sprawdzić aktualny backend w kontenerze AWS.
 - [ ] **6. Zamknąć kontrolę jakości.** Skonfigurować ESLint frontendu, sprawdzić telefon, pełny widok widgetów, wydajność obrazów i ostrzeżenia zależności.
 - [ ] **7. Przejrzeć finalną infrastrukturę i koszty.** Ponowny synth, przegląd uprawnień, ochrona sekretów, rozliczenia konta i zakres istniejącego alarmu budżetowego.
-- [ ] **8. Zatwierdzić i wykonać pierwsze wdrożenie.** Po ukończeniu przygotowań uzyskać wyraźne polecenie wykonania bootstrap i deploy, opublikować frontend z właściwym adresem API oraz sprawdzić publiczną stronę.
+- [ ] **8. Zatwierdzić i wykonać pierwsze wdrożenie.** Po ukończeniu przygotowań uzyskać wyraźne polecenie wykonania bootstrap i deploy, opublikować frontend z właściwym adresem API oraz sprawdzić publiczną stronę. Harmonogramy włączyć dopiero po przygotowaniu stanu live, sekretów i aktualnej paczki Lambda oraz potwierdzeniu limitów i warunków dostawców.
 
 ## Zasady korzystania z planu
 
@@ -148,11 +150,11 @@ Najwięcej pozostało przy automatycznym odświeżaniu newsów i filmów. Kalkul
 
 - [x] Podłączyć wybór local/S3 do endpointu newsów; zachować lokalny podgląd i kontrolowane 503 bez zastępowania danych demo.
 
-- [x] Podłączyć wybór local/S3 do endpointu filmów przez select_video_store i VideoReader; błędy konfiguracji oraz przygotowania klienta zwracają kontrolowane 503. Testy endpointu w trybie S3 pozostają osobnym otwartym zadaniem.
+- [x] Podłączyć wybór local/S3 do endpointu filmów przez select_video_store i VideoReader; błędy konfiguracji oraz przygotowania klienta zwracają kontrolowane 503. Testy endpointu w trybie S3 ukończone lokalnie; szczegóły poniżej.
 
 - [x] Sprawdzić endpoint newsów z atrapą S3: poprawny odczyt 200 oraz 13 przypadków błędów odczytu i konfiguracji zwracających 503, bez ujawniania szczegółów i lokalnego fallbacku. Pełne testy backendu i Ruff: 310 testów poprawnych; znane ostrzeżenie Starlette/httpx pozostaje.
 
-- [ ] Sprawdzić endpoint filmów w trybie S3: poprawny odczyt oraz kontrolowane 503 przy błędach stanu i konfiguracji, bez połączeń AWS. Zadanie odłożono na życzenie użytkownika, ale pozostaje do wykonania przed wdrożeniem.
+- [x] Sprawdzić endpoint filmów w trybie S3: 15 przypadków poprawnego odczytu i kontrolowanych błędów 503; Cache-Control: no-store, Retry-After przy błędach odczytu, brak lokalnego fallbacku i połączeń z YouTube. Testy w test_videos_s3_api.py, test_videos_s3_api_errors.py i test_videos_s3_api_config.py. Pełny backend: 426 testów i Ruff poprawne.
 
 - [x] Przekazać bucket, klucze i wybór magazynu S3 do API przez configureContentStateRead w content-state-access.ts i wywołanie w stacku. Po kompilacji i lokalnym synth użytkownik potwierdził: CONTENT_STATE_BACKEND=s3, odwołanie do bucketa obecne, NEWS_STATE_KEY=news/state.json i VIDEOS_STATE_KEY=videos/state.json. Uprawnienia API pozostają ograniczone do odczytu; bez bootstrap i deploy.
 
@@ -170,13 +172,13 @@ Najwięcej pozostało przy automatycznym odświeżaniu newsów i filmów. Kalkul
 
 - [x] Przygotować content/schedule.py oraz news/refresh_job.py i videos/refresh_job.py: kontrola czasu, pomijanie spóźnionych zdarzeń, sekwencyjne odświeżanie od najstarszych danych i użycie trwałych rezerwacji. Testy: 9 przypadków czasu, 7 zadania newsów i 9 zadania filmów, bez połączeń AWS i dostawców. Pełna weryfikacja backendu: 397 testów i Ruff poprawne; znane ostrzeżenie Starlette/httpx pozostaje.
 
-- [ ] Przygotować bezpieczny odczyt kluczy dostawców i osobne handlery Lambda uruchamiające zadania newsów oraz filmów; publiczne API nadal nie pobiera danych od dostawców.
+- [x] Przygotować bezpieczny odczyt SecureString przez SSM i osobne handlery Lambda newsów oraz filmów; publiczne API nie ma dostępu do kluczy. Testy konfiguracji, pobierania kluczy, odrzucania spóźnionych zdarzeń i bezpiecznych błędów.
 
-- [ ] Opisać w CDK osobne funkcje odświeżające, ich ograniczone uprawnienia do stanu i sekretów oraz harmonogramy z kontrolą ponowień i wieku zdarzeń. Sprawdzić konfigurację w lokalnym synth przed osobno zatwierdzonym wdrożeniem.
+- [x] Opisać w CDK dwie funkcje odświeżające, dostęp do własnego obiektu S3 i dokładnych parametrów SSM oraz harmonogramy UTC: retry 0, wiek 300 s, domyślnie wyłączone. Test infrastruktury i lokalny synth poprawne; wdrożenie osobno zatwierdzane.
 
 - [ ] Zapisać powtarzalne budowanie paczki Lambda i przebudować ją po dodaniu Boto3 oraz adapterów; ponowić testy w kontenerze AWS. Dotychczasowa paczka build nie zawiera nowych zmian.
 
-- [x] Ustawić parametry Lambda API: 512 MB, timeout 10 s, reserved concurrency 2 i retencja logów 7 dni, RemovalPolicy.RETAIN. Sprawdzono w lokalnym synth. Parametry przyszłych funkcji odświeżających pozostają do ustalenia.
+- [x] Ustawić parametry Lambda API: 512 MB, timeout 10 s, reserved concurrency 2 i retencja logów 7 dni, RemovalPolicy.RETAIN. Sprawdzono w lokalnym synth. Funkcje odświeżające opisano osobno: po 512 MB, timeout 150 s, reserved concurrency 1 i retencja logów 7 dni; harmonogramy domyślnie wyłączone.
 
 - [x] Obsłużyć bezpośrednie wejścia na /mortgage-calculator, /market-data i /tech, także z końcowym ukośnikiem, przez osobny plik CloudFront Function. Sprawdzono 12 przypadków tras i zachowanie query string.
 

@@ -10,6 +10,7 @@ import * as s3 from "aws-cdk-lib/aws-s3";
 import type { Construct } from "constructs";
 import * as path from "node:path";
 import { createFrontendCachePolicy } from "./frontend-cache";
+import { createContentRefresh } from "./content-refresh";
 import { createBackendApi } from "./backend-api";
 import { createBackendUrl } from "./backend-url";
 import { createContentStateBucket } from "./content-state";
@@ -71,7 +72,8 @@ export class NumerviaStack extends Stack {
     );
 
     grantContentStateRead(contentStateBucket, backendApi);
-    configureContentStateRead(contentStateBucket, backendApi)
+    configureContentStateRead(contentStateBucket, backendApi);
+    createContentRefresh(this, contentStateBucket);
     const backendUrl = createBackendUrl(backendApi);
 
     new CfnOutput(this, "BackendUrl", {

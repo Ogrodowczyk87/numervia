@@ -177,7 +177,7 @@ The CDK project targets **Europe (Ireland), `eu-west-1`**. Its local template de
 - 512 MB Lambda memory, a 10-second timeout, concurrency limited to two, and seven-day log retention.
 - A separate private content-state bucket. The API role is limited to reading `news/state.json` and `videos/state.json`.
 
-The endpoints currently read local files. News and video S3 read adapters have been implemented and tested locally, but endpoint integration, conditional writes, and scheduled refresh functions are unfinished.
+Endpoints select local or S3 storage. Conditional writes, durable request reservations, and scheduled refresh handlers are implemented and tested locally. Two refresh Lambdas use narrowly scoped S3 and SSM permissions. Their UTC schedules run every six hours and are disabled by default (`EnableContentRefresh=false`). Provider keys must later be supplied as SSM SecureString parameters; no values are stored in CDK. See [refresh setup](docs/CONTENT_REFRESH.md) for configuration and safeguards.
 
 Install infrastructure dependencies and compile from the repository root:
 
@@ -219,8 +219,8 @@ docs/               Roadmap, implementation notes, and cost assumptions
 
 ## Next milestones
 
-1. Connect the existing S3 read adapters to endpoints through storage configuration.
-2. Implement conditional state updates and scheduled refreshes with durable request budgets.
+1. Complete the remaining S3 endpoint verification and prepare live state and provider parameters.
+2. Confirm provider publishing conditions and quotas before enabling refresh schedules.
 3. Automate Lambda packaging and finish deployment configuration and checks.
 4. Review costs, permissions, and content-provider conditions, then deploy and verify the first public release.
 

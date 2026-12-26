@@ -9,13 +9,16 @@ export function createRefreshSchedules(
   workers: Record<string, lambda.Function>
 ): void {
   const enabled = new CfnParameter(scope, "EnableContentRefresh", {
-    type: "String", default: "false", allowedValues: ["true", "false"],
+    type: "String",
+    default: "false",
+    allowedValues: ["true", "false"],
     description: "Enable only after live state, quotas and provider permissions are verified."
   });
   const condition = new CfnCondition(scope, "ContentRefreshEnabled", {
     expression: Fn.conditionEquals(enabled.valueAsString, "true")
   });
   const group = new scheduler.CfnScheduleGroup(scope, "ContentRefreshSchedules");
+
   for (const [name, worker] of Object.entries(workers)) {
     const role = new iam.Role(scope, `${name}ScheduleRole`, {
       assumedBy: new iam.ServicePrincipal("scheduler.amazonaws.com", {
@@ -25,11 +28,15 @@ export function createRefreshSchedules(
         }
       }),
       inlinePolicies: {
-        InvokeWorker: new iam.PolicyDocument({ statements: [new iam.PolicyStatement({
-          actions: ["lambda:InvokeFunction"], resources: [worker.functionArn]
-        })] })
+        InvokeWorker: new iam.PolicyDocument({
+          statements: [new iam.PolicyStatement({
+            actions: ["lambda:InvokeFunction"],
+            resources: [worker.functionArn]
+          })]
+        })
       }
     });
+
     new scheduler.CfnSchedule(scope, `${name}Schedule`, {
       groupName: group.ref,
       flexibleTimeWindow: { mode: "OFF" },
@@ -37,9 +44,13 @@ export function createRefreshSchedules(
       scheduleExpressionTimezone: "UTC",
       state: Fn.conditionIf(condition.logicalId, "ENABLED", "DISABLED").toString(),
       target: {
-        arn: worker.functionArn, roleArn: role.roleArn,
+        arn: worker.functionArn,
+        roleArn: role.roleArn,
         input: JSON.stringify({ time: "<aws.scheduler.scheduled-time>" }),
-        retryPolicy: { maximumEventAgeInSeconds: 300, maximumRetryAttempts: 0 }
+        retryPolicy: {
+          maximumEventAgeInSeconds: 300,
+          maximumRetryAttempts: 0
+        }
       }
     });
   }

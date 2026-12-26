@@ -1,69 +1,35 @@
 # Numervia — zakres pierwszej publikacji
 
-Data przeglądu: 14 listopada 2026.
-Status: zakres uzgodniony z użytkownikiem — wariant B, kalkulator, newsy i filmy w pierwszej publikacji.
+## Uzgodniony zakres i obecny stan
 
-Ten dokument dotyczy punktu 3 z `AWS_ROADMAP.md`. Nie jest zgodą na wdrożenie, tworzenie zasobów ani wyłączanie istniejących funkcji.
+Podstawą pierwszej wersji jest kalkulator kredytu hipotecznego: formularz, walidacja, obliczenia Python Decimal, porównanie scenariuszy, wykres i harmonogram. Newsy i filmy są przygotowywanymi dodatkami; inne kalkulatory i Finance Operations pozostają poza tym wdrożeniem.
 
-## Podstawa pierwszej wersji
+Użytkownik wybrał zachowanie dodatków w projekcie. Następnie uzgodniono kontynuowanie przygotowań bez czekania na odpowiedzi dostawców, z produkcyjnymi newsami wyłączonymi do potwierdzenia warunków. To nie jest zgoda na publikowanie treści w niepotwierdzonym zakresie ani na automatyczne wdrożenie.
 
-Zgodnie z `PROJECT_PLAN.md` podstawą MVP jest kalkulator hipoteczny: formularz, walidacja, obliczenia Python Decimal, porównanie scenariuszy, podsumowanie, wykres i harmonogram. Dochodzą obecna nawigacja, motywy i informacje o uproszczeniach obliczeń.
-
-Pozostałe planowane kalkulatory i Finance Operations nie wchodzą do pierwszego wdrożenia.
-
-## Gotowość dodatków
-
-| Funkcja | Obecny stan w kodzie | Co pozostaje przed publicznym uruchomieniem |
+| Funkcja | Gotowe lokalnie | Pozostaje przed publicznym uruchomieniem |
 | --- | --- | --- |
-| Newsy ogólne i mieszkaniowe | Cache 6 h w pamięci procesu; lokalne liczniki prób; obsługa limitów i częściowej awarii dostawców. | Trwały wspólny cache i budżety, kontrolowane odświeżanie niezależne od odwiedzin, testy restartów i wielu instancji. |
-| Filmy YouTube | Cache 6 h w pamięci; do trzech żądań wyszukiwania na pełne odświeżenie; starsze dane przy awarii i przerwa 5 min po błędzie. | Wspólny cache, trwała kontrola zużycia limitu, uzgodnione odświeżanie i maksymalny wiek starszych danych. |
-| Widgety TradingView | Skrypty zewnętrzne w index.html; ticker globalnie i podsumowanie rynków na stronie głównej; bez wywołań backendu do tych widgetów. | Sprawdzenie z prawdziwie załadowanymi widgetami, na telefonie i przy zablokowanym skrypcie; potwierdzenie warunków publicznego osadzenia. |
+| Kalkulator | Silnik Decimal, FastAPI/Mangum, React, walidacja i testy | Końcowe QA i zatwierdzone wdrożenie |
+| Newsy | Trwały stan plikowy i S3, ETag, rezerwacje prób, metadane świeżości, handler i harmonogram CDK | Wyjaśnić prawa Free do cache do 24 h, zdjęć i publicznego widoku; do tego czasu nie włączać produkcyjnych newsów |
+| Filmy | Trwały stan i S3, budżet prób, handler i harmonogram; lokalny licznik live 100/1/80; parametr YouTube w SSM | Przygotować stan S3 bez resetu liczników, końcowo sprawdzić budżet i odtwarzanie; świadomie uruchomić zadanie po wdrożeniu |
+| TradingView | Zewnętrzne widgety i branding zachowane; wcześniejsze lokalne QA | Końcowy telefon, awarie zewnętrznych skryptów i kontrola publicznego osadzenia |
 
-### Dlaczego lokalny cache nie wystarcza na Lambda
+## Zasady danych
 
-`NewsCache` i `VideoCache` to globalne obiekty w pamięci Pythona. Każdy nowy proces otrzymuje własny stan. Dla standardowej Lambda ponowne użycie środowiska jest optymalizacją; nie zapewnia trwałego stanu aplikacji. Restart lub kolejna instancja oznacza pusty cache i nowe lokalne liczniki. Wniosek z kodu: obecne limity nie są wspólne dla całej aplikacji. [Cykl życia środowiska Lambda](https://docs.aws.amazon.com/lambda/latest/dg/lambda-runtime-environment.html)
+- Odwiedziny strony odczytują stan; nie uruchamiają wywołań dostawców.
+- Zadania działają sekwencyjnie co 6 h UTC; rezerwacja próby jest zapisywana przed HTTP.
+- Snapshoty mają maksymalny wiek 24 h, po którym API ich nie serwuje. Nie jest to bezterminowe archiwum.
+- Lokalny podgląd prawdziwych newsów nie potwierdza praw do publicznej publikacji; nie kopiować pełnych artykułów ani usuwać oznaczeń dostawców.
+- Stan i historia prób pozostają poza paczką i Gitem. Przenoszenie do S3 nie może wyzerować budżetów.
+- Free Currents nie obejmuje domyślnie tymczasowego cache; ogólne warunki Marketaux nie potwierdzają jednoznacznie całego zakresu. Potwierdzenie pozostaje otwarte: [Currents](https://currentsapi.services/en/product/price), [Marketaux](https://www.marketaux.com/tos).
 
-Liczby 80 i 200 w `news/routes.py` są limitami zapisanymi w aplikacji; nie potwierdzają limitów ani praw do publikacji z kont dostawców. Przed publikacją trzeba sprawdzić rzeczywiste plany i warunki używania nagłówków, zdjęć i przechowywania danych.
+## Warunki dalszej pracy i publikacji
 
-W repozytorium istnieje [NEWS_CACHE_DESIGN.md](NEWS_CACHE_DESIGN.md): projekt prywatnego S3, osobnego zadania odświeżającego i harmonogramu. To propozycja, nie działająca infrastruktura. Dla filmów potrzebny jest osobny zakres przygotowania. Aktualny limit YouTube trzeba sprawdzić na koncie projektu przed uruchomieniem; nie zakładamy go z historycznych opisów jednostek API. [Dokumentacja limitów YouTube](https://developers.google.com/youtube/v3/guides/quota_and_compliance_audits)
+- [x] Przygotować lokalnie wspólny stan, ograniczone role, zadania i testy restartów, konfliktów oraz błędów.
+- [x] Sprawdzić endpointy S3 na atrapach; pełny backend 426 testów i Ruff poprawne.
+- [x] Przygotować paczkę trzech Lambd i zweryfikować ją bez sieci; CDK wskazuje lambda-next.
+- [ ] Wyjaśnić warunki newsów i przygotować jawny stan UI/API przy ich wyłączeniu, bez przypadkowego pokazania demo jako danych produkcyjnych.
+- [ ] Uzgodnić niezależne włączanie zadań, jeśli filmy mają ruszyć przed newsami. Obecny `EnableContentRefresh` steruje oboma harmonogramami; pozostaje `false`.
+- [ ] Zamknąć QA, kontrolę sekretów, IAM, koszty i sprawdzenie istniejącego alarmu budżetowego.
+- [ ] Uzyskać wyraźne polecenie bootstrap/deploy i sprawdzić publiczną aplikację.
 
-## Warianty do wyboru
-
-### A. Kalkulator jako pierwsza publikacja — wariant niewybrany
-
-- Opublikować kalkulator i stronę wprowadzającą z wyraźnym przejściem do niego.
-- Zachować kod newsów i filmów do kolejnej aktualizacji; przed publikacją przygotować ich wyłączenie w produkcji, zarówno w UI, jak i endpointach.
-- Samo ukrycie kart nie wyłącza publicznych endpointów; samo pominięcie kluczy zostawia użytkownikom komunikaty o niedostępnej konfiguracji. Potrzebne jest świadome zachowanie produkcyjnej wersji.
-- Widgety TradingView dopuścić wyłącznie po sprawdzeniu; nie są niezbędne dla działania kalkulatora.
-
-Ten wariant wymaga mniej przygotowań do pierwszego publicznego linku i odpowiada obecnemu zakresowi MVP.
-
-### B. Kalkulator, newsy i filmy w pierwszej publikacji — WYBRANY
-
-- Przed wdrożeniem wykonać osobno uzgodnione prace nad wspólnym cache i limitami.
-- Zapewnić, że wejście użytkownika na stronę nie wymusza odpytywania dostawców.
-- Sprawdzić aktualne darmowe plany, warunki publikacji i zachowanie po ich wyczerpaniu.
-- Sprawdzić pełny interfejs z danymi, stan starszych danych i awarie na telefonie.
-- Uzupełnić późniejszą listę zasobów AWS i kosztów o cache oraz zadania odświeżania.
-
-Ten wariant zachowuje więcej obecnych funkcji w dniu premiery, lecz zwiększa zakres przygotowań przed pierwszym wdrożeniem.
-
-## Decyzja
-
-14 listopada 2026 użytkownik wybrał: „Publikujemy także newsy i filmy; najpierw przygotowujemy ich cache i limity”. Punkt 3 zakończony. Funkcje i endpointy zachowujemy; ich przygotowanie do AWS to następna praca, a nie część wykonanego przeglądu.
-
-Przed uznaniem dodatków za gotowe do publikacji:
-
-1. Zaimplementować i przetestować lokalnie wspólny stan newsów według NEWS_CACHE_DESIGN.md: format danych, metadane aktualności, trwałe rezerwacje prób i kontrolowane odświeżanie.
-2. Przygotować analogiczny zakres dla filmów: stan, limit prób wyszukiwania, odświeżanie i maksymalny wiek danych przy awarii. Nie przenosić limitów newsów na YouTube.
-3. Sprawdzić rzeczywiste darmowe plany i warunki dostawców oraz przetestować restart, równoległość, awarie zapisu i wyczerpanie limitu.
-4. W osobnym etapie przygotować adapter przechowywania w AWS i harmonogram; publiczne endpointy mają czytać zapisane dane, bez wywoływania dostawców przy odwiedzinach.
-5. Sprawdzić pełny interfejs z newsami, filmami i widgetami. Widgety TradingView pozostają elementem do weryfikacji, nie potwierdzoną gotowością.
-
-Tworzenie zasobów nadal wymaga późniejszego zatwierdzenia konfiguracji i kosztów.
-
-## Wykonane sprawdzenia
-
-Przegląd news/routes.py, news/providers.py, videos/routes.py, klientów API frontendu i NEWS_CACHE_DESIGN.md. Uruchomiono osiem istniejących plików testów obejmujących cache, lokalne budżety, częściową awarię newsów, brak kluczy, starsze filmy przy błędzie oraz błędy dostawcy filmów: 24 testy przeszły. Pozostaje znane ostrzeżenie Starlette/TestClient dotyczące httpx.
-
-Testy zastępują odpowiedzi dostawców; nie weryfikują limitów kont ani gotowości wielu instancji Lambda. Powtórzenie: w katalogu backend uruchomić `.venv/bin/python -m pytest -q tests/test_news_cache.py tests/test_news_provider_budget.py tests/test_news_partial_failure.py tests/test_news_missing_token.py tests/test_videos_cache.py tests/test_videos_fallback.py tests/test_videos_missing_key.py tests/test_videos_provider_errors.py`.
+Aktualne checkboxy: [AWS_ROADMAP.md](AWS_ROADMAP.md). Budowanie i ograniczenia: [DEPLOYMENT.md](DEPLOYMENT.md). Nie uruchomiono stosu aplikacji w AWS; parametr SSM YouTube utworzono osobno.

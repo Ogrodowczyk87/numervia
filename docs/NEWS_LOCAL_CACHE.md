@@ -1,6 +1,6 @@
 # Lokalny trwały stan newsów
 
-Implementacja z 14 listopada 2026. Warstwa lokalna z NEWS_CACHE_DESIGN.md jest podłączona do endpointu i frontendu; bez S3, harmonogramu AWS i nowych zależności.
+Warstwa lokalna jest podłączona do endpointu i frontendu. Dostępne są również adapter S3 z ETag, warunkowe aktualizacje i handler odświeżający opisany w CDK. Infrastruktura aplikacji nadal niewdrożona. Produkcyjne newsy pozostają wyłączone do wyjaśnienia warunków Free obu dostawców; lokalny podgląd nie jest potwierdzeniem praw publikacji.
 
 ## Uruchomienie demo
 
@@ -12,7 +12,7 @@ Stan i historia rezerwacji są w backend/.local/news-live.json. Nie tworzyć kol
 
 Po udanym pobraniu marker backend/.local/news-preview.enabled włącza ten plik w lokalnym API, jeśli nie ustawiono NEWS_STATE_PATH. Frontend pokazuje „Saved preview · No automatic updates.”, źródła i linki. Odświeżenie przeglądarki nie pobiera danych dostawców. Nadal obowiązuje maksymalny wiek danych 24 h; starsze wiadomości nie są podawane. Nie jest to bezterminowe archiwum ani automatyczne odświeżanie. Nie usuwaj news-live.json w celu resetowania budżetów. Wyłączenie podglądu wymaga usunięcia tylko markera; licznik pozostaje.
 
-Currents opisuje krótkotrwały cache operacyjny, a nie bezterminowe archiwum: https://currentsapi.services/en/faq. Lokalny podgląd nie potwierdza zakresu praw do publicznej republiki i zdjęć; pozostaje to osobnym warunkiem publikacji w roadmapie.
+Aktualny [cennik Currents](https://currentsapi.services/en/product/price) nie obejmuje domyślnie tymczasowego cache w Free. Nie traktować wcześniejszego lokalnego podglądu jako zgody na publiczny cache lub zdjęcia. Potwierdzenie zakresu dla obu dostawców pozostaje osobnym warunkiem publikacji w roadmapie; nie uruchamiać nowych pobrań na podstawie samej tej instrukcji.
 
 ## Syntetyczne demo
 
@@ -57,7 +57,7 @@ Odczyt `read_feed` nie wykonuje HTTP ani nie zmienia budżetów. Łączy dostęp
 
 HTTP 402 blokuje dostawcę na 24 h. HTTP 429 respektuje Retry-After w sekundach lub formacie daty, z minimum sześciu godzin; nie rozpoznajemy jeszcze szczególnego kodu dziennego limitu Currents. HTTP 401/403 trwale blokuje dostawcę. Inne błędy zachowują ostatni poprawny zestaw; nie ma automatycznych ponowień HTTP ani przekierowań. Nowy proces zachowuje daty, liczniki i blokady z pliku.
 
-## Tryb live — dostępny, nieuruchamiany w sprawdzeniach
+## Tryb live — jawne polecenia, bez zgody na publikację
 
 Pierwszy stan live wymaga osobnej ścieżki i flagi `--confirm-quota-ready`. To potwierdzenie, że operator sprawdził odnowienie limitu konta lub odczekał pełne 24 h bez innych wywołań klucza. Sam program tego nie weryfikuje. Nie usuwać stanu live, aby zresetować budżet.
 
@@ -77,7 +77,7 @@ Frontend obu zestawów pokazuje Demo news dla danych syntetycznych, czas pobrani
 
 Kryterium 1000 odczytów bez HTTP i bez zmian liczników sprawdzono teraz dla rzeczywistego endpointu. Sprawdzono także odtworzenie aplikacji nad tym samym plikiem, równoległych czytelników, brak/uszkodzenie/wygaszenie stanu i częściową dostępność dostawców. Testy obsługi dostawców przeniesiono na jawny mechanizm odświeżający zamiast utrzymywać wcześniejsze założenie, że GET uruchamia pobieranie.
 
-Lokalny flock działa na macOS/Linux i wspólnym lokalnym systemie plików. Nie zapewnia synchronizacji osobnych instancji Lambda. Przyszły adapter S3 wymaga warunkowych zapisów i osobnych testów. Infrastruktura i filmy pozostają poza tym zadaniem.
+Lokalny flock działa na macOS/Linux i wspólnym lokalnym systemie plików. Nie zapewnia synchronizacji osobnych instancji Lambda. Adapter S3 z warunkowymi zapisami i jego testy są przygotowane; środowisko AWS wymaga wdrożenia i przygotowania stanu bez resetowania budżetów. Szczegóły: [CONTENT_REFRESH.md](CONTENT_REFRESH.md).
 
 ## Sprawdzenia
 

@@ -1,5 +1,7 @@
 # Wspólny cache i budżet zapytań dla Financial news
 
+Aktualny status: modele, rezerwacje, odczyt i warunkowy zapis S3 oraz zadania CDK zrealizowano lokalnie. Ten dokument opisuje projekt; bieżące checkboxy są w [AWS_ROADMAP.md](AWS_ROADMAP.md), a konfiguracja zadań w [CONTENT_REFRESH.md](CONTENT_REFRESH.md). Produkcyjne newsy pozostają wyłączone do potwierdzenia warunków dostawców.
+
 Data: 8 listopada 2026. Zadanie: LL-049 — projekt przed wdrożeniem AWS.
 Status: propozycja do implementacji w osobnym zadaniu. Ten dokument nie oznacza
 utworzenia zasobów, zmiany uprawnień ani gotowości obecnego kodu do produkcji.
@@ -319,19 +321,19 @@ zakładamy automatycznie Free Tier. Cel projektu £0–£5/miesiąc pozostaje ce
 a alert AWS Budgets nie odcina automatycznie kosztów. Nie tworzymy tutaj
 żadnego z wymienionych zasobów ani nie dodajemy zależności AWS do aplikacji.
 
-## Warunki publikacji i późniejsze testy
+## Warunki publikacji i kryteria testów
 
 Przed publicznym użyciem potwierdzić prawa do wyświetlania nagłówków, obrazów,
 przechowywania przez 24 godziny i obsługi wielu użytkowników. Ogólne warunki
 Marketaux zawierają ograniczenia użycia treści; sam cennik Free nie potwierdza
 wszystkich tych uprawnień [8]. Do wyjaśnienia zakresu stosować dane demo lub
 pozostawić dane danego dostawcy wyłączone na produkcji. Currents deklaruje
-użycie komercyjne z atrybucją i linkami, lecz długoterminowe przechowywanie,
-archiwizacja i ponowna publikacja treści mają osobne warunki [9]. Zakres
+podstawowe użycie Free z atrybucją i linkami; tymczasowy cache jest obecnie
+opisany dla planów płatnych, bez domyślnej zgody dla Free [9]. Zakres
 24-godzinnego cache i użycia obrazów potwierdzić osobno dla obu dostawców.
 Nie kopiować pełnych artykułów.
 
-Kryteria akceptacji przyszłej implementacji:
+Kryteria akceptacji implementacji (testy lokalne istnieją; wdrożenie pozostaje otwarte):
 
 1. 1000 odczytów, różne zakładki i restart API: zero żądań do dostawcy.
 2. Restart zadania zachowuje licznik, daty, blokadę i ostatni zestaw.

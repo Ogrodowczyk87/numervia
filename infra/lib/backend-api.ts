@@ -19,7 +19,7 @@ export function createBackendApi(
     handler: "app.handler.handler",
 
     code: lambda.Code.fromAsset(
-      path.join(__dirname, "../../../backend/build/lambda")
+      path.join(__dirname, "../../../backend/build/lambda-next")
     ),
 
     memorySize: 512,

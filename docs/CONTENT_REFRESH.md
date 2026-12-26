@@ -1,7 +1,10 @@
 # Zadania odświeżające — przygotowanie lokalne
 
-Kod i szablon CDK są przygotowane lokalnie. Zasoby nie zostały wdrożone;
-nie pobrano prawdziwych danych ani nie utworzono parametrów z kluczami.
+Kod i szablon CDK są przygotowane lokalnie; stos aplikacji nie został wdrożony.
+Utworzono osobno parametr YouTube w SSM (Standard, SecureString, eu-west-1).
+Nie uruchomiono zadań odświeżania w AWS ani pobierania filmów. Lokalny podgląd
+newsów powstał wcześniej przez osobno wywołane CLI; nie jest publikacją produkcyjną.
+Produkcja newsów pozostaje wyłączona do wyjaśnienia warunków dostawców.
 
 ## Przepływ działania
 
@@ -36,14 +39,14 @@ nie pobrano prawdziwych danych ani nie utworzono parametrów z kluczami.
 
 ## Konfiguracja kluczy — dopiero przed uruchomieniem AWS
 
-W regionie eu-west-1 trzeba później utworzyć standardowe parametry SSM typu
+Konfiguracja zakłada standardowe parametry SSM w eu-west-1 typu
 `SecureString`, szyfrowane domyślnym kluczem `aws/ssm`:
 
-| Nazwa parametru | Zadanie |
+| Nazwa parametru | Zadanie / status |
 | --- | --- |
-| `/numervia/providers/marketaux` | Newsy |
-| `/numervia/providers/currents` | Newsy |
-| `/numervia/providers/youtube` | Filmy |
+| `/numervia/providers/marketaux` | Newsy — przygotowanie odłożone |
+| `/numervia/providers/currents` | Newsy — przygotowanie odłożone |
+| `/numervia/providers/youtube` | Filmy — utworzony przez użytkownika |
 
 CDK przechowuje wyłącznie te nazwy. Nie tworzy wartości sekretów i nie odczytuje
 ich podczas synth. Nie przekazuj wartości w komendach terminala, Git ani `VITE_*`.
@@ -87,14 +90,17 @@ python -m pytest -q
 Z katalogu `infra`, z zainstalowanymi zależnościami i istniejącą paczką Lambda:
 
 ```sh
-npx --no-install tsc
+node node_modules/typescript/bin/tsc
 node --test tests/content-refresh.test.cjs
 npx --no-install cdk synth --no-lookups
 ```
 
 Testy korzystają z atrap AWS i dostawców; synth zapisuje lokalny szablon.
-Istniejąca paczka `backend/build/lambda` musi zostać przebudowana w punkcie 5:
-pozytywny synth nie potwierdza aktualności jej zawartości.
+Aktualna paczka to `backend/build/lambda-next`; obie definicje Lambd w CDK wskazują
+ten katalog. Budowanie: `backend/.venv/bin/python backend/scripts/build_lambda.py`
+z głównego katalogu, z uruchomionym Docker Desktop. Weryfikacja obejmuje import
+trzech handlerów i health HTTP 200 bez sieci. Powtarzać po zmianach backendu;
+sam synth nie potwierdza aktualności paczki. Szczegóły: [DEPLOYMENT.md](DEPLOYMENT.md).
 
 Źródła: [kontekst Scheduler](https://docs.aws.amazon.com/scheduler/latest/UserGuide/managing-schedule-context-attributes.html),
 [ponowienia Lambda](https://docs.aws.amazon.com/lambda/latest/dg/invocation-async-error-handling.html),

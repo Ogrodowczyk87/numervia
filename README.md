@@ -177,17 +177,26 @@ The CDK project targets **Europe (Ireland), `eu-west-1`**. Its local template de
 - 512 MB Lambda memory, a 10-second timeout, concurrency limited to two, and seven-day log retention.
 - A separate private content-state bucket. The API role is limited to reading `news/state.json` and `videos/state.json`.
 
-Endpoints select local or S3 storage. Conditional writes, durable request reservations, and scheduled refresh handlers are implemented and tested locally. Two refresh Lambdas use narrowly scoped S3 and SSM permissions. Their UTC schedules run every six hours and are disabled by default (`EnableContentRefresh=false`). Provider keys must later be supplied as SSM SecureString parameters; no values are stored in CDK. See [refresh setup](docs/CONTENT_REFRESH.md) for configuration and safeguards.
+Endpoints select local or S3 storage. Conditional writes, durable request reservations, and scheduled refresh handlers are implemented and tested locally. Two refresh Lambdas use narrowly scoped S3 and SSM permissions. Their UTC schedules run every six hours and are disabled by default (`EnableContentRefresh=false`). The YouTube key has been stored separately as an SSM SecureString parameter in Ireland; news credentials and production state remain pending. No secret values are stored in CDK. Production news refresh remains disabled pending clarification of provider terms. See [refresh setup](docs/CONTENT_REFRESH.md) for configuration and safeguards.
 
 Install infrastructure dependencies and compile from the repository root:
 
 ```sh
 cd infra
 npm ci
-npx --no-install tsc
+node node_modules/typescript/bin/tsc
 ```
 
-Local synthesis also requires a prepared `backend/build/lambda/` package containing application code and Linux x86-64 dependencies. This generated directory is ignored by Git and is not included in a fresh checkout. Packaging currently uses Docker and is not yet automated; the package must be rebuilt after backend changes.
+Local synthesis requires `backend/build/lambda-next/`, containing the application and Linux x86-64 dependencies. With Docker Desktop running, build and verify it from the repository root:
+
+```sh
+backend/.venv/bin/python -m ruff check backend/scripts
+backend/.venv/bin/python backend/scripts/build_lambda.py
+```
+
+The script installs versions from `requirements-lambda.lock.txt` in the AWS Lambda Python 3.14 image, copies tracked Python application files, and checks all three handler imports and the health endpoint with networking disabled. A failed install or verification leaves the previous package in place. The generated package is ignored by Git and must be rebuilt after backend changes. Add new application modules to Git's index before building; untracked modules are excluded.
+
+This is a local build workflow, not GitHub Actions or automatic deployment. Dependency versions are pinned, but the Docker image tag is mutable; the process does not promise bit-for-bit identical artifacts. See [packaging and deployment preparation](docs/DEPLOYMENT.md).
 
 Once that package exists, run from `infra`:
 
@@ -195,7 +204,7 @@ Once that package exists, run from `infra`:
 npx --no-install cdk synth --no-lookups
 ```
 
-Synthesis generates local CloudFormation templates and stages assets. It does not deploy resources. No AWS resources have been created for this project yet. Cost assumptions, permissions, provider usage terms, and budget-alert coverage must be reviewed before bootstrap or deployment. S3 object cache headers also remain part of the publishing work.
+Synthesis generates local CloudFormation templates and stages assets. It does not deploy resources. The application stack has not been bootstrapped or deployed. A YouTube credential parameter has been created separately in AWS Systems Manager Parameter Store; no provider calls were needed for this setup. Cost assumptions, permissions, provider usage terms, and budget-alert coverage must be reviewed before bootstrap or deployment. S3 object cache headers also remain part of the publishing work.
 
 ## Repository layout
 
@@ -206,6 +215,7 @@ backend/
   app/content/       Shared storage configuration, reader interfaces, and S3 reader
   app/news/          News routes, models, stores, providers, previews, and CLI
   app/videos/        Video routes, models, stores, refresh logic, and CLI
+  scripts/           Docker-based Lambda packaging and offline verification
   tests/             Backend tests
 frontend/
   src/               React pages, components, and feature modules
@@ -219,9 +229,9 @@ docs/               Roadmap, implementation notes, and cost assumptions
 
 ## Next milestones
 
-1. Complete the remaining S3 endpoint verification and prepare live state and provider parameters.
+1. Prepare production S3 state and the remaining provider configuration. Video S3 endpoint checks and a local live quota ledger are complete.
 2. Confirm provider publishing conditions and quotas before enabling refresh schedules.
-3. Automate Lambda packaging and finish deployment configuration and checks.
+3. Finish frontend linting, responsive UI checks, and deployment configuration. Local Lambda packaging is automated; deployment is still manual and pending approval.
 4. Review costs, permissions, and content-provider conditions, then deploy and verify the first public release.
 
 Future financial modules remain planned work. The current priority is completing and deploying Mortgage Lab with the agreed news and video sections.
@@ -229,6 +239,8 @@ Future financial modules remain planned work. The current priority is completing
 ## Further documentation
 
 - [AWS roadmap](docs/AWS_ROADMAP.md)
+- [Packaging and deployment preparation](docs/DEPLOYMENT.md)
+- [Architecture](docs/ARCHITECTURE.md)
 - [Application preparation for AWS](docs/AWS_APP_PREPARATION.md)
 - [News storage and local previews](docs/NEWS_LOCAL_CACHE.md)
 - [Video storage and quota handling](docs/VIDEO_LOCAL_CACHE.md)

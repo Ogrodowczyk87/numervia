@@ -2,15 +2,16 @@
 
 ## Główne etapy do odhaczenia
 
-Ukończono lokalnie 3 z 8 głównych etapów: aktualizowanie stanu S3, zadania odświeżające z harmonogramami oraz weryfikację endpointu filmów w trybie S3. Pozostaje 5 etapów, w tym pierwsze wdrożenie. W toku jest punkt 4: przygotowanie danych produkcyjnych. Odhaczenie oznacza przygotowanie i sprawdzenie lokalne, nie uruchomienie zasobów AWS. Szczegółowa lista znajduje się poniżej.
+Ukończono lokalnie 4 z 8 głównych etapów: punkty 1, 2, 3 i 5. Pozostają punkty 4, 6, 7 i 8. Punkt 4 jest częściowo wykonany; przygotowania można kontynuować bez włączania produkcyjnych newsów. Następny etap lokalny to punkt 6: kontrola jakości. Odhaczenie oznacza przygotowanie i sprawdzenie lokalne, nie uruchomienie zasobów AWS. Szczegółowa lista znajduje się poniżej.
 
 - [x] **1. Dokończyć aktualizowanie stanu w S3.** Gotowe lokalnie: odczyt z ETag, zapis warunkowy, rezerwacje prób, obsługa konfliktów oraz jawna inicjalizacja bez nadpisywania istniejącego stanu. Sprawdzone testami na atrapach; pełny backend: 372 testy i Ruff poprawne. Bez wdrożenia AWS.
 - [x] **2. Dodać zadania odświeżające i harmonogramy — GOTOWE LOKALNIE.** Handlery newsów i filmów, odczyt SecureString z SSM, ograniczone role, dwie Lambdy i harmonogramy co 6 h UTC z kontrolą czasu oraz ponowień. Harmonogramy domyślnie wyłączone; bez zasobów AWS i wywołań live. Backend: 411 testów i Ruff; kompilacja, test infrastruktury i synth poprawne. Instrukcja: docs/CONTENT_REFRESH.md. Utworzenie sekretów i stanu live oraz włączenie zadań pozostają częścią przygotowania i wdrożenia.
 - [x] **3. Sprawdzić endpoint filmów w trybie S3 — GOTOWE LOKALNIE.** Dwa przypadki poprawnego odczytu (komplet i część kategorii), siedem przypadków błędów stanu/S3 oraz sześć błędów konfiguracji. Potwierdzono odpowiedzi 200/503, brak lokalnego fallbacku, zapisu S3 i wywołań YouTube. Pełny backend: 426 testów i Ruff poprawne; testy na atrapach, bez AWS.
 - [ ] **4. Przygotować dane produkcyjne.** Zainicjalizować stan live i licznik YouTube po sprawdzeniu dostępnego limitu, potwierdzić warunki publikowania newsów, przygotować klucze dostawców jako parametry SSM SecureString i wyłączyć domyślne demo. Wartości sekretów pozostają poza repozytorium.
 - [x] W ramach punktu 4 potwierdzić limit Search Queries YouTube: 100/dzień, bieżące wykorzystanie 0; użytkownik potwierdził brak innych wywołań projektu w ostatnich 24 godzinach. Utworzyć i zweryfikować lokalny stan videos-live.json: tryb live, budżet 80, potwierdzony limit, zero prób. Nie pobrano filmów; lokalny plik pozostaje poza Gitem. Stan produkcyjny w S3 nie został utworzony.
+- [x] W ramach punktu 4 utworzyć w eu-west-1 parametr /numervia/providers/youtube jako Standard SecureString z alias/aws/ssm. Potwierdzono komunikatem konsoli; wartość pozostaje poza kodem, dokumentacją i Git. Nie uruchomiono Lambdy ani odświeżania.
 - [ ] W ramach punktu 4 wyjaśnić warunki publicznego cache newsów na planach Free: Currents nie obejmuje domyślnie tymczasowego cache, a ogólne warunki Marketaux nie potwierdzają planowanego zakresu. Uzyskać potwierdzenie od dostawców przed włączeniem produkcyjnych newsów. Źródła: [Currents](https://currentsapi.services/en/product/price), [Marketaux](https://www.marketaux.com/tos).
-- [ ] **5. Przebudować paczkę Lambda.** Zapisać powtarzalną procedurę i sprawdzić aktualny backend w kontenerze AWS.
+- [x] **5. Przebudować paczkę Lambda — GOTOWE LOKALNIE.** build_lambda.py instaluje zależności, kopiuje śledzone pliki Pythona i uruchamia verify_lambda.py bez sieci; dopiero po sprawdzeniu zastępuje backend/build/lambda-next. Trzy handlery importują się, health zwraca 200. CDK wskazuje nową paczkę; Ruff, test infrastruktury, kompilacja i synth poprawne. Instrukcja: docs/DEPLOYMENT.md. Bez wdrożenia i automatycznego deploy po pushu.
 - [ ] **6. Zamknąć kontrolę jakości.** Skonfigurować ESLint frontendu, sprawdzić telefon, pełny widok widgetów, wydajność obrazów i ostrzeżenia zależności.
 - [ ] **7. Przejrzeć finalną infrastrukturę i koszty.** Ponowny synth, przegląd uprawnień, ochrona sekretów, rozliczenia konta i zakres istniejącego alarmu budżetowego.
 - [ ] **8. Zatwierdzić i wykonać pierwsze wdrożenie.** Po ukończeniu przygotowań uzyskać wyraźne polecenie wykonania bootstrap i deploy, opublikować frontend z właściwym adresem API oraz sprawdzić publiczną stronę. Harmonogramy włączyć dopiero po przygotowaniu stanu live, sekretów i aktualnej paczki Lambda oraz potwierdzeniu limitów i warunków dostawców.
@@ -24,7 +25,7 @@ Ukończono lokalnie 3 z 8 głównych etapów: aktualizowanie stanu S3, zadania o
 - Realizować tylko uzgodnione zadanie. Kod aplikacji użytkownik edytuje sam z pomocą asystenta, chyba że wyraźnie zleci zmianę.
 - Tworzenie zasobów AWS, wdrożenie, zmiany uprawnień, usuwanie zasobów, commit i push wymagają wyraźnego polecenia.
 - Chronić sekrety; nie korzystać z płatnych zewnętrznych API.
-- Obecnie nie wykonano bootstrap ani deploy; zasoby AWS są opisane lokalnie.
+- Stos aplikacji nie ma bootstrap ani deploy; osobno utworzono wyłącznie parametr YouTube w SSM. Harmonogramy są domyślnie wyłączone; brak odpowiedzi dostawców nie wstrzymuje lokalnego QA, ale produkcyjne newsy pozostają wyłączone.
 
 ### 1. Sprawdzenie obecnej aplikacji — GOTOWE (14 listopada 2026)
 
@@ -120,7 +121,7 @@ Ukończono lokalnie 3 z 8 głównych etapów: aktualizowanie stanu S3, zadania o
 
 - [x] Dodać CfnOutput FrontendUrl. Adres zostanie wyliczony przy przyszłym wdrożeniu; nie jest jeszcze działającą stroną.
 
-- [x] Przygotować requirements-lambda.lock.txt i lokalną paczkę backend/build/lambda w kontenerze AWS Python 3.14 dla Linux x86_64. Użytkownik potwierdził import handlera i symulację health payload v2: HTTP 200, {"status":"ok"}. Paczka build jest ignorowana przez Git.
+- [x] Przygotować requirements-lambda.lock.txt i lokalną paczkę backend/build/lambda-next w kontenerze AWS Python 3.14 dla Linux x86_64. Użytkownik potwierdził import handlera i symulację health payload v2: HTTP 200, {"status":"ok"}. Paczka build jest ignorowana przez Git.
 
 - [x] Opisać Lambda API w osobnym infra/lib/backend-api.ts i podłączyć do stacka: Python 3.14, x86_64, app.handler.handler, paczka z fromAsset i dokładny origin CloudFront dla CORS w FastAPI.
 
@@ -176,7 +177,7 @@ Ukończono lokalnie 3 z 8 głównych etapów: aktualizowanie stanu S3, zadania o
 
 - [x] Opisać w CDK dwie funkcje odświeżające, dostęp do własnego obiektu S3 i dokładnych parametrów SSM oraz harmonogramy UTC: retry 0, wiek 300 s, domyślnie wyłączone. Test infrastruktury i lokalny synth poprawne; wdrożenie osobno zatwierdzane.
 
-- [ ] Zapisać powtarzalne budowanie paczki Lambda i przebudować ją po dodaniu Boto3 oraz adapterów; ponowić testy w kontenerze AWS. Dotychczasowa paczka build nie zawiera nowych zmian.
+- [x] Zapisać backend/scripts/build_lambda.py i verify_lambda.py: czysty katalog roboczy, instalacja bibliotek z lockfile w obrazie AWS Python 3.14 linux/amd64, kopiowanie śledzonych modułów i kontrola bez sieci. Obecna paczka backend/build/lambda-next zawiera Boto3 oraz trzy handlery; health 200. Instrukcja w README i docs/DEPLOYMENT.md. Poprzedni copy_lambda_app.py zachowany jako pomocniczy, nie zastępuje pełnej weryfikacji.
 
 - [x] Ustawić parametry Lambda API: 512 MB, timeout 10 s, reserved concurrency 2 i retencja logów 7 dni, RemovalPolicy.RETAIN. Sprawdzono w lokalnym synth. Funkcje odświeżające opisano osobno: po 512 MB, timeout 150 s, reserved concurrency 1 i retencja logów 7 dni; harmonogramy domyślnie wyłączone.
 
@@ -220,7 +221,7 @@ Ukończono lokalnie 3 z 8 głównych etapów: aktualizowanie stanu S3, zadania o
 
 ### 10. Proces kolejnych aktualizacji
 
-- [ ] Uzupełnić README i `docs/DEPLOYMENT.md` o działające instrukcje.
+- [x] Uzupełnić README i docs/DEPLOYMENT.md o lokalne budowanie, weryfikację i synth; instrukcje publikacji i rollback pozostają otwarte poniżej.
 
 - [ ] Opisać proces: zmiana lokalna → sprawdzenie → publikacja → kontrola strony.
 

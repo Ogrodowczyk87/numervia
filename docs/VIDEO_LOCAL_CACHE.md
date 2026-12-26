@@ -1,6 +1,6 @@
 # Trwały cache filmów — lokalna implementacja
 
-Data: 14 listopada 2026. Kod lokalny gotowy. Limit konkretnego konta YouTube potwierdzono zrzutem panelu użytkownika: Search Queries per day = 100, wykorzystanie 9 (9%). Wybrany budżet Numervii: 80 wyszukiwań/24 h. Stan live nie został jeszcze utworzony. Nie uruchamiano prawdziwych zapytań do YouTube ani zasobów AWS.
+Aktualny stan: utworzono i zweryfikowano lokalny `.local/videos-live.json` z budżetem 100/1/80, potwierdzonym limitem i zerową liczbą prób przy inicjalizacji. Użytkownik potwierdził brak innych wywołań projektu w poprzednich 24 h; panel pokazywał 0/100. To potwierdzenie dotyczyło chwili inicjalizacji, nie przyszłego dostępnego limitu. Osobno utworzono parametr YouTube w SSM jako Standard SecureString w eu-west-1. Nie pobrano filmów i nie uruchomiono stosu aplikacji w AWS.
 
 ## Jak to działa
 
@@ -46,15 +46,15 @@ Stan live wymaga osobnego pliku i jawnych parametrów przy `init-live`:
 
 Zależność sprawdzana przez kod: budżet × koszt wyszukiwania nie przekracza 80% zadeklarowanej puli. Budżet musi wystarczać na obecny plan 12 wyszukiwań dziennie. Jeśli potwierdzone konto nie wystarcza na taki plan, kod odmawia konfiguracji; wymaga to osobnego uzgodnienia mniejszej liczby kategorii lub rzadszego odświeżania.
 
-Dla potwierdzonego projektu wybrano daily_quota=100, cost_per_search=1 i request_budget=80. Te wartości przechodzą walidację; zapisanie ich w osobnym stanie live pozostaje do wykonania. Kod obsługuje też pule wyrażone inną liczbą jednostek i kosztem; nie zakłada historycznego kosztu wyszukiwania.
+Dla potwierdzonego projektu wybrano daily_quota=100, cost_per_search=1 i request_budget=80. Te wartości zapisano i zweryfikowano w osobnym lokalnym stanie live. Kod obsługuje też pule wyrażone inną liczbą jednostek i kosztem; nie zakłada historycznego kosztu wyszukiwania.
 
 `refresh-live` wymaga `--allow-live`, istniejącego stanu live z budżetem i datą jego potwierdzenia oraz `YOUTUBE_API_KEY` w środowisku procesu. Nie czyta klucza z `.env`. Sam endpoint API nigdy nie uruchamia tej ścieżki. `python -m app.videos.cli init-live --help` pokazuje składnię bez tworzenia stanu i bez HTTP.
 
-Potwierdzono limit konta, lecz nie utworzono jego stanu live. Zrzut pokazuje 9 już wykonanych wyszukiwań; nie potwierdza pustego licznika ani pełnej historii ostatnich 24 h. Zgodnie z przyjętą procedurą pierwszą inicjalizację wykonać dopiero po potwierdzeniu odnowienia limitu lub po 24 h bez innych wywołań klucza. W tym kroku zweryfikowano model VideoBudget dla wartości 100/1/80 bez tworzenia stanu i bez HTTP. Inna aplikacja używająca tego samego projektu może zużywać wspólną pulę; wewnętrzny licznik obejmuje wyłącznie wywołania wykonane przez ten mechanizm.
+Lokalny stan live jest przygotowany. Nie inicjalizować kolejnego pliku i nie zerować rezerwacji dla tego samego projektu. Przy późniejszym uruchomieniu w S3 trzeba zachować historię oraz ponownie uwzględnić bieżące wykorzystanie projektu; wskazanie 0 z dnia inicjalizacji nie gwarantuje dzisiejszej puli. Inne aplikacje mogą zużywać ten sam limit. Przeniesienie stanu do S3 pozostaje do wykonania.
 
 ## Zapis i zachowanie przy błędach
 
-Status pierwszego uruchomienia na 14 listopada 2026: użytkownik nie potwierdził resetu limitu ani pełnych 24 godzin bez wywołań. Nie utworzono pliku live i nie uruchomiono pobierania. Powrót do inicjalizacji wymaga potwierdzenia tego warunku; nie liczymy 24 godzin od tej rozmowy, jeśli w międzyczasie wystąpią kolejne wywołania projektu.
+Stan live utworzono wyłącznie lokalnie. Publiczne API nie przełącza się na niego automatycznie po `init-live`, a inicjalizacja nie uruchamia pobierania. Parametr SSM nie jest odczytywany przez lokalny endpoint.
 
 - `videos/state.py`: wersjonowany format danych, terminy, rezerwacje i jawny budżet.
 - `videos/store.py`: atomowa zamiana pliku po fsync, osobny flock synchronizujący lokalne procesy; maksymalnie 1 MiB. Brak/uszkodzenie pliku nie tworzy nowego licznika. Ponowna inicjalizacja istniejącego stanu jest zabroniona.
@@ -66,10 +66,12 @@ Wyczerpanie lokalnego budżetu blokuje następne wyszukiwanie do wyjścia odpowi
 
 HTTP 403 quotaExceeded/dailyLimitExceeded blokuje dostawcę na 24 h. HTTP 429 oraz rozpoznane chwilowe limity 403 respektują Retry-After z minimum 6 h. Błędy uprawnień i nieprawidłowy klucz trwale zatrzymują live do świadomej korekty konfiguracji; odblokowanie nie może usuwać licznika. Pozostałe błędy zachowują ostatni poprawny zestaw. Nie zapisujemy tokenów ani treści odpowiedzi błędów.
 
-Blokada plikowa działa dla procesów macOS/Linux korzystających z tego samego pliku. Osobne instancje Lambda będą wymagały przyszłego wspólnego magazynu i zapisów warunkowych. Adapter S3, automatyczny harmonogram oraz weryfikacja produkcyjnego osadzenia YouTube pozostają poza tą implementacją. Reguła 24 godzin jest naszym limitem produktu, nie deklaracją pełnej zgodności ze wszystkimi warunkami YouTube; przed publikacją należy uwzględnić [polityki API](https://developers.google.com/youtube/terms/developer-policies).
+Blokada plikowa działa dla procesów macOS/Linux korzystających z tego samego pliku. Dla Lambdy przygotowano S3VideoStore z ETag i zapisami warunkowymi, handler odświeżający oraz harmonogram CDK. Sprawdzono lokalnie 15 przypadków endpointu S3, w tym błędy i brak fallbacku. Infrastruktura i osadzenie produkcyjne nadal wymagają weryfikacji po wdrożeniu. Szczegóły w [CONTENT_REFRESH.md](CONTENT_REFRESH.md) i [DEPLOYMENT.md](DEPLOYMENT.md). Reguła 24 godzin jest naszym limitem produktu, nie deklaracją pełnej zgodności ze wszystkimi warunkami YouTube; przed publikacją należy uwzględnić [polityki API](https://developers.google.com/youtube/terms/developer-policies).
 
 ## Sprawdzenia
 
 Testy obejmują restart, dwa procesy odświeżające to samo okno, 1000 odczytów API bez wywołań dostawcy i zmiany licznika, limity jednostek/wywołań, wyjście prób z okna 24 h, duplikaty i opóźnione okna, awarie zapisu rezerwacji i wyniku, anulowanie/timeout, błędy YouTube, niepoprawne dane, starsze i wygasłe listy, brak konfiguracji live oraz demo i usuwanie odtwarzacza po wygaśnięciu w przeglądarce. Testy nie wywołują YouTube.
 
-Wynik końcowy: 239 testów backendu, 73 testy frontendu, Ruff, TypeScript i build poprawne. Pozostaje znane ostrzeżenie Starlette/TestClient o httpx. CLI init-demo/read/refresh-demo sprawdzone; plik i blokada ignorowane przez Git. Chrome przy 320 i 1440 px: trzy jawne karty demo, data pobrania, brak fikcyjnego odtwarzacza i przewijania całej strony. Zewnętrzne żądania były blokowane.
+Weryfikacja pierwotnej implementacji lokalnej (14 listopada 2026): 239 testów backendu, 73 testy frontendu, Ruff, TypeScript i build poprawne. Pozostaje znane ostrzeżenie Starlette/TestClient o httpx. CLI init-demo/read/refresh-demo sprawdzone; plik i blokada ignorowane przez Git. Chrome przy 320 i 1440 px: trzy jawne karty demo, data pobrania, brak fikcyjnego odtwarzacza i przewijania całej strony. Zewnętrzne żądania były blokowane.
+
+Aktualna pełna weryfikacja backendu: 426 testów i Ruff poprawne. Testy na atrapach nie potwierdzają limitów ani uprawnień kont w chmurze.

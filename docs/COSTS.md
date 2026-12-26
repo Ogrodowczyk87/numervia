@@ -2,7 +2,7 @@
 
 Data sprawdzenia: 15 listopada 2026. Region wybrany przez użytkownika: **Europe (Ireland), eu-west-1**. CloudFront jest globalny; model przyjmuje odbiorców w Europie.
 
-Status: szacunek lokalny na podstawie publicznych cenników. Nie tworzono zasobów, nie wykonywano bootstrap/deploy ani zmian uprawnień. Użytkownik korzysta z IAM i nie sprawdził Billing; plan konta, kredyty, wykorzystanie Free Tier i obecne opłaty pozostają nieznane. Nie potrzebujemy kosztów innych projektów do policzenia modelu Numervii, ale inne projekty mogą zużywać wspólne bezpłatne pule.
+Status: szacunek lokalny na podstawie publicznych cenników. Model pochodzi z pierwotnego oszacowania; nie wykonano bootstrap/deploy aplikacji. Od tego czasu osobno utworzono parametr YouTube w SSM Standard SecureString, bez własnego klucza KMS. Nie potwierdzono rzeczywistego rachunku. Użytkownik korzysta z IAM i nie sprawdził Billing; plan konta, kredyty, wykorzystanie Free Tier i obecne opłaty pozostają nieznane. Nie potrzebujemy kosztów innych projektów do policzenia modelu Numervii, ale inne projekty mogą zużywać wspólne bezpłatne pule.
 
 ## Wynik i jego znaczenie
 
@@ -16,10 +16,17 @@ Nie przeliczamy automatycznie USD na GBP: rzeczywista waluta rozliczeniowa, kurs
 - Frontend: prywatny S3 Standard, CloudFront z OAC, wariant pay-as-you-go. Model nie zakłada wyboru nowego planu CloudFront flat-rate.
 - Cache: osobny prywatny bucket S3 ze stanami newsów i filmów, bez bazy danych.
 - Odświeżanie: dwie Lambda i dwa harmonogramy EventBridge Scheduler, co 6 godzin.
+- Parametry dostawców: SSM Standard SecureString, domyślne alias/aws/ssm; nie tworzymy własnego klucza KMS. Obecnie istnieje tylko parametr YouTube.
 - CloudWatch Logs z retencją 7 dni; bez logowania treści, kluczy i pełnych żądań.
 - CDK bootstrap: bucket artefaktów, repozytorium ECR, role IAM i parametr wersji. Liczymy przechowywane artefakty; samo przygotowanie tego opisu nie uruchamia bootstrap.
 
 Nie przewidujemy EC2, NAT Gateway, RDS, zakupu domeny, dedykowanego certyfikatu, płatnych zewnętrznych API, dodatkowych kluczy KMS ani płatnych rozszerzeń monitoringu. Domyślne szyfrowanie S3 zamiast własnego klucza KMS. Wersjonowanie i cykl życia artefaktów należy uwzględnić w projekcie CDK, by nie zakładać stałego 1 GB przy nieograniczonym gromadzeniu wersji.
+
+## SSM i KMS — dodatkowe uwzględnienie przed wdrożeniem
+
+Standard Parameter Store przy standardowej przepustowości nie ma dodatkowej opłaty za parametry i interakcje. Domyślny klucz AWS-managed nie ma miesięcznej opłaty za przechowywanie; jego użycie podlega cennikowi KMS i wspólnej puli bezpłatnych żądań. Przy czterech uruchomieniach dziennie jeden parametr YouTube to około 120 odczytów w 30 dni; pełne dwa zadania z trzema kluczami to około 360. Inne projekty mogą zużyć wspólne pule. Nie jest to gwarancja zerowego rachunku.
+
+Tabela 0,46 USD poniżej pozostaje historycznym modelem bez osobnej pozycji SSM/KMS; przed wdrożeniem zaktualizować całą wycenę, dostępne pule i rzeczywisty zakres włączonych dodatków. [Parameter Store pricing](https://aws.amazon.com/systems-manager/pricing/), [KMS pricing](https://aws.amazon.com/kms/pricing/).
 
 ## Założenia miesięczne — 31 dni
 
@@ -86,7 +93,7 @@ Tabela nie oznacza gwarantowanego kosztu przy dowolnym ruchu lub nadużyciach. R
 - [x] Region: eu-west-1, wybrany przez użytkownika 15 listopada 2026.
 - [x] Wstępny model kosztów całego wybranego zakresu oraz bootstrap, odświeżania, logów i transferu.
 - [ ] Właściciel konta sprawdza plan, Free Tier, kredyty, dostępność usług i bieżące opłaty. Nie zmieniano uprawnień IAM użytkownika.
-- [ ] Po osobnym poleceniu skonfigurować alerty budżetowe, np. progi odpowiadające £1/£3/£5 w walucie konta. Alerty mają opóźnienia i same nie odcinają wydatków.
+- [ ] Zweryfikować zgłoszony przez użytkownika istniejący alarm budżetowy: konto, filtry usług/regionów, próg i odbiorca. Nie zakładać potrzeby tworzenia kolejnego alarmu bez sprawdzenia. Alerty mają opóźnienia i same nie odcinają wydatków.
 - [ ] Przeliczyć po lokalnym cdk synth: dokładne zasoby, pamięć, timeouty, retencja, plan CloudFront, wersjonowanie i ewentualne dodatkowe usługi.
 - [ ] Uzyskać wyraźne polecenie przed bootstrap/deploy oraz tworzeniem lub zmianą zasobów.
 

@@ -13,7 +13,7 @@ Ukończono lokalnie 4 z 8 głównych etapów: punkty 1, 2, 3 i 5. Pozostają pun
 - [ ] W ramach punktu 4 wyjaśnić warunki publicznego cache newsów na planach Free: Currents nie obejmuje domyślnie tymczasowego cache, a ogólne warunki Marketaux nie potwierdzają planowanego zakresu. Uzyskać potwierdzenie od dostawców przed włączeniem produkcyjnych newsów. Źródła: [Currents](https://currentsapi.services/en/product/price), [Marketaux](https://www.marketaux.com/tos).
 - [x] **5. Przebudować paczkę Lambda — GOTOWE LOKALNIE.** build_lambda.py instaluje zależności, kopiuje śledzone pliki Pythona i uruchamia verify_lambda.py bez sieci; dopiero po sprawdzeniu zastępuje backend/build/lambda-next. Trzy handlery importują się, health zwraca 200. CDK wskazuje nową paczkę; Ruff, test infrastruktury, kompilacja i synth poprawne. Instrukcja: docs/DEPLOYMENT.md. Bez wdrożenia i automatycznego deploy po pushu.
 - [ ] **6. Zamknąć kontrolę jakości.** Skonfigurować ESLint frontendu, sprawdzić telefon, pełny widok widgetów, wydajność obrazów i ostrzeżenia zależności.
-- [ ] **7. Przejrzeć finalną infrastrukturę i koszty.** Ponowny synth, przegląd uprawnień, ochrona sekretów, rozliczenia konta i zakres istniejącego alarmu budżetowego.
+- [ ] **7. Przejrzeć finalną infrastrukturę i koszty.** Dodać obsługę zakupionej numervia.net (ACM us-east-1, CloudFront, istniejąca strefa DNS i CORS), wykonać testy i synth; przegląd uprawnień, sekretów, Billing i alarmu budżetowego. Plan: docs/CUSTOM_DOMAIN.md.
 - [ ] **8. Zatwierdzić i wykonać pierwsze wdrożenie.** Po ukończeniu przygotowań uzyskać wyraźne polecenie wykonania bootstrap i deploy, opublikować frontend z właściwym adresem API oraz sprawdzić publiczną stronę. Harmonogramy włączyć dopiero po przygotowaniu stanu live, sekretów i aktualnej paczki Lambda oraz potwierdzeniu limitów i warunków dostawców.
 
 ## Zasady korzystania z planu
@@ -25,7 +25,7 @@ Ukończono lokalnie 4 z 8 głównych etapów: punkty 1, 2, 3 i 5. Pozostają pun
 - Realizować tylko uzgodnione zadanie. Kod aplikacji użytkownik edytuje sam z pomocą asystenta, chyba że wyraźnie zleci zmianę.
 - Tworzenie zasobów AWS, wdrożenie, zmiany uprawnień, usuwanie zasobów, commit i push wymagają wyraźnego polecenia.
 - Chronić sekrety; nie korzystać z płatnych zewnętrznych API.
-- Stos aplikacji nie ma bootstrap ani deploy; osobno utworzono wyłącznie parametr YouTube w SSM. Harmonogramy są domyślnie wyłączone; brak odpowiedzi dostawców nie wstrzymuje lokalnego QA, ale produkcyjne newsy pozostają wyłączone.
+- Stos aplikacji nie ma bootstrap ani deploy; osobno utworzono parametr YouTube w SSM oraz zarejestrowano numervia.net z publiczną strefą DNS. Harmonogramy są domyślnie wyłączone; brak odpowiedzi dostawców nie wstrzymuje lokalnego QA, ale produkcyjne newsy pozostają wyłączone.
 
 ### 1. Sprawdzenie obecnej aplikacji — GOTOWE (14 listopada 2026)
 
@@ -111,6 +111,10 @@ Ukończono lokalnie 4 z 8 głównych etapów: punkty 1, 2, 3 i 5. Pozostają pun
 
 - [ ] Sprawdzić zakres istniejącego alarmu budżetowego zgłoszonego przez użytkownika: czy obejmuje Numervię, jest aktywny i ma właściwego odbiorcę. Jeśli tak, wykorzystać go; nowy alert tworzyć tylko w razie potrzeby i po wyraźnym poleceniu. Samo istnienie alarmu nie potwierdza jego filtrów ani nie zatrzymuje wydatków.
 
+- [x] Zarejestrować numervia.net i potwierdzić utworzenie publicznej strefy Route 53; potwierdzenie konsoli i e-mail użytkownika. Cena ofertowa 17 USD/rok oraz strefa 0,50 USD/miesiąc, przed podatkami; hosting osobno.
+
+- [ ] Sprawdzić datę wygaśnięcia i auto-renew domeny; nie potwierdzono ustawienia odnowienia.
+
 ### 6. Przygotowanie infrastruktury w kodzie — W TOKU (15 listopada 2026)
 
 - [x] Przygotować AWS CDK v2 w infra: package.json i lockfile, tsconfig.json, cdk.json, bin/numervia.ts oraz lib/numervia-stack.ts. Zależności są w infra; usunięto duplikat pakage.json. CDK CLI 2.1148.1 działa.
@@ -186,6 +190,8 @@ Ukończono lokalnie 4 z 8 głównych etapów: punkty 1, 2, 3 i 5. Pozostają pun
 - [x] Przygotować politykę cache CloudFront w osobnym infra/lib/frontend-cache.ts i podłączyć ją do dystrybucji: MinTTL=0, DefaultTTL=0, MaxTTL=31536000; Gzip i Brotli włączone. Kompilacja, synth i sprawdzenie powiązania w szablonie przeszły 21 listopada 2026.
 
 - [x] Wykonać kompilację TypeScript i lokalne cdk synth --no-lookups dla aktualnego zakresu frontendu. Wynik zawiera AWS::S3::Bucket, AWS::S3::BucketPolicy, AWS::CloudFront::OriginAccessControl oraz AWS::CloudFront::Distribution. Sprawdzono blokadę publicznego dostępu, Deny bez HTTPS i uprawnienie GetObject tylko dla wskazanej dystrybucji.
+
+- [ ] Podłączyć numervia.net: wykorzystać istniejącą strefę, certyfikat ACM w us-east-1 z walidacją DNS, alternate domain name i certyfikat CloudFront, Alias A/AAAA oraz origin CORS https://numervia.net. Osobny moduł i testy; plan w docs/CUSTOM_DOMAIN.md. Certyfikat i rekordy aplikacji nie są jeszcze utworzone.
 
 - [ ] Po dodaniu pozostałych zasobów ponownie wykonać synth, przejrzeć cały szablon, uprawnienia i uaktualnić wycenę. Ocenić dwa zgłoszenia moderate dotyczące zależności CDK; nie używać audit fix --force bez przeglądu zmian.
 

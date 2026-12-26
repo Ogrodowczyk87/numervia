@@ -4,6 +4,8 @@
 
 - [x] Przygotować lokalne definicje CDK dla eu-west-1 (Ireland).
 - [x] Utworzyć osobno parametr YouTube w Parameter Store jako Standard SecureString.
+- [x] Zarejestrować numervia.net i potwierdzić publiczną strefę DNS; domena jeszcze nie kieruje na aplikację.
+- [ ] Podłączyć domenę przez ACM/CloudFront/DNS i zaktualizować CORS; szczegóły: [CUSTOM_DOMAIN.md](CUSTOM_DOMAIN.md).
 - [x] Przygotować i sprawdzić paczkę ZIP Lambdy przez Docker; Docker służy do budowania, nie jest metodą wdrożenia kontenera.
 - [ ] Dokończyć stan produkcyjny S3, QA, przegląd uprawnień i kosztów.
 - [ ] Wykonać osobno zatwierdzone bootstrap i deploy. Stos aplikacji nie jest wdrożony.

@@ -20,7 +20,13 @@ Nie przeliczamy automatycznie USD na GBP: rzeczywista waluta rozliczeniowa, kurs
 - CloudWatch Logs z retencją 7 dni; bez logowania treści, kluczy i pełnych żądań.
 - CDK bootstrap: bucket artefaktów, repozytorium ECR, role IAM i parametr wersji. Liczymy przechowywane artefakty; samo przygotowanie tego opisu nie uruchamia bootstrap.
 
-Nie przewidujemy EC2, NAT Gateway, RDS, zakupu domeny, dedykowanego certyfikatu, płatnych zewnętrznych API, dodatkowych kluczy KMS ani płatnych rozszerzeń monitoringu. Domyślne szyfrowanie S3 zamiast własnego klucza KMS. Wersjonowanie i cykl życia artefaktów należy uwzględnić w projekcie CDK, by nie zakładać stałego 1 GB przy nieograniczonym gromadzeniu wersji.
+Domenę numervia.net zarejestrowano osobno, ze strefą DNS Route 53. Nie przewidujemy EC2, NAT Gateway, RDS, kupowanego zewnętrznie certyfikatu, płatnych zewnętrznych API, dodatkowych kluczy KMS ani płatnych rozszerzeń monitoringu. Domyślne szyfrowanie S3 zamiast własnego klucza KMS. Wersjonowanie i cykl życia artefaktów należy uwzględnić w projekcie CDK, by nie zakładać stałego 1 GB przy nieograniczonym gromadzeniu wersji.
+
+## Domena i DNS — dodane do zakresu
+
+numervia.net została zarejestrowana; oferta rejestracji wynosiła 17 USD za rok. Publiczna strefa Standard Route 53 kosztuje 0,50 USD miesięcznie, czyli 6 USD za 12 miesięcy. Planować około 23 USD rocznie przed podatkami za domenę i strefę, niezależnie od kosztów działania aplikacji. Ustawienie auto-renew i faktura nie zostały sprawdzone. [Cennik Route 53](https://aws.amazon.com/route53/pricing/).
+
+Model 0,46 USD/miesiąc poniżej jest historyczny i nie obejmuje domeny ani jej DNS. Samo dodanie strefy zwiększa stały model miesięczny o 0,50 USD; rejestracja jest kosztem rocznym. Przed wdrożeniem przeliczyć całość dla faktycznie włączonych usług. Zapytania Alias do CloudFront nie są dodatkowo naliczane, inne mogą być. Plan podłączenia: [CUSTOM_DOMAIN.md](CUSTOM_DOMAIN.md).
 
 ## SSM i KMS — dodatkowe uwzględnienie przed wdrożeniem
 

@@ -40,6 +40,8 @@ flowchart TD
 
 - [x] Kod, testy adapterów i szablon CDK sprawdzone lokalnie.
 - [x] Parametr YouTube utworzony osobno w SSM, region eu-west-1; żadna wartość sekretu nie jest dokumentowana.
+- [x] Zarejestrować numervia.net i potwierdzić strefę Route 53. Nie powiązano jeszcze domeny z CloudFront.
+- [ ] Zrealizować [plan domeny](CUSTOM_DOMAIN.md): ACM us-east-1, alias CloudFront, rekordy A/AAAA w istniejącej strefie i nowy origin CORS. Obecne definicje CDK nadal korzystają z adresu CloudFront.
 - [x] Lokalny licznik live filmów utworzony bez zapytań do YouTube.
 - [ ] Utworzyć stan w S3 i wdrożyć aplikację po osobnym zatwierdzeniu. W AWS nie uruchomiono stosu aplikacji ani jego harmonogramów.
 - [ ] Potwierdzić warunki produkcyjnych newsów; do tego czasu pozostają wyłączone.

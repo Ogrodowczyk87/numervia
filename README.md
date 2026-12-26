@@ -204,7 +204,9 @@ Once that package exists, run from `infra`:
 npx --no-install cdk synth --no-lookups
 ```
 
-Synthesis generates local CloudFormation templates and stages assets. It does not deploy resources. The application stack has not been bootstrapped or deployed. A YouTube credential parameter has been created separately in AWS Systems Manager Parameter Store; no provider calls were needed for this setup. Cost assumptions, permissions, provider usage terms, and budget-alert coverage must be reviewed before bootstrap or deployment. S3 object cache headers also remain part of the publishing work.
+Synthesis generates local CloudFormation templates and stages assets. It does not deploy resources. The application stack has not been bootstrapped or deployed. A YouTube credential parameter has been created separately in AWS Systems Manager Parameter Store. The project domain `numervia.net` has also been registered in Route 53, with a public hosted zone. It is not connected to the application yet; no public application URL is available. Cost assumptions, permissions, provider usage terms, and budget-alert coverage must be reviewed before bootstrap or deployment. S3 object cache headers also remain part of the publishing work.
+
+The planned frontend address is `https://numervia.net`. Connecting it still requires an ACM certificate in `us-east-1`, CloudFront domain configuration, DNS aliases in the existing zone, and an API CORS update. Application resources remain planned for `eu-west-1`. See [custom domain plan](docs/CUSTOM_DOMAIN.md).
 
 ## Repository layout
 
@@ -239,6 +241,7 @@ Future financial modules remain planned work. The current priority is completing
 ## Further documentation
 
 - [AWS roadmap](docs/AWS_ROADMAP.md)
+- [Custom domain plan](docs/CUSTOM_DOMAIN.md)
 - [Packaging and deployment preparation](docs/DEPLOYMENT.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Application preparation for AWS](docs/AWS_APP_PREPARATION.md)

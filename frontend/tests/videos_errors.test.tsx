@@ -1,7 +1,6 @@
-import { render, screen, fireEvent, act, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { test, expect, vi } from "vitest";
 import FinancialVideos from "../src/features/videos/FinancialVideos";
-import { videoFeed } from "./videoFixture";
 
 test.each([503, 502, "network", "invalid"])("handles feed error %s", async (status) => {
   const fetchMock = vi.fn();

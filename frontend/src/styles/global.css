@@ -28,7 +28,7 @@
     --color-accent: #7540b5;
   }
   :root[data-theme="light"] body {
-    background-image: linear-gradient(#f4f7fcf2, #f4f7fcf7), url("../assets/background.png");
+    background-image: linear-gradient(#f4f7fcc7, #f4f7fce0), url("../assets/background.png");
   }
   :root:not([data-theme="light"]) { color-scheme: dark; }
   body {

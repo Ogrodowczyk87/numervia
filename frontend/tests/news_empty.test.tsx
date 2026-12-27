@@ -1,7 +1,7 @@
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import FinancialNews from "../src/features/news/FinancialNews";
-import { article, newsFeed } from "./newsFixture";
+import { newsFeed } from "./newsFixture";
 
 test("renders an empty state", async () => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(newsFeed()))));

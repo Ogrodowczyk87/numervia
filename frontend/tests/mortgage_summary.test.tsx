@@ -1,5 +1,5 @@
-import { render, screen, fireEvent, within, waitFor, act } from "@testing-library/react";
-import { expect, test, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { expect, test } from "vitest";
 import MortgageSummary from "../src/features/mortgage/MortgageSummary";
 import { mortgageResult } from "./mortgageFixture";
 

@@ -10,6 +10,8 @@ import * as s3 from "aws-cdk-lib/aws-s3";
 import type { Construct } from "constructs";
 import * as path from "node:path";
 import { createFrontendCachePolicy } from "./frontend-cache";
+import { importFrontendDomain } from "./frontend-domain";
+import { createFrontendDns } from "./frontend-dns";
 import { createContentRefresh } from "./content-refresh";
 import { createBackendApi } from "./backend-api";
 import { createBackendUrl } from "./backend-url";
@@ -18,9 +20,22 @@ import { configureContentStateRead,
          grantContentStateRead
 } from "./content-state-access";
 
+export interface NumerviaStackProps extends StackProps {
+  frontendDomain: {
+    certificateArn: string;
+    hostedZoneId: string;
+  };
+}
+
 export class NumerviaStack extends Stack {
-  constructor(scope: Construct, id: string, props?: StackProps) {
+  constructor(scope: Construct, id: string, props: NumerviaStackProps) {
     super(scope, id, props);
+
+    const frontendDomain = importFrontendDomain(
+      this,
+      props.frontendDomain.certificateArn,
+      props.frontendDomain.hostedZoneId
+    );
 
     const contentStateBucket = createContentStateBucket(this);
 
@@ -46,6 +61,8 @@ export class NumerviaStack extends Stack {
       "FrontendDistribution",
       {
         defaultRootObject: "index.html",
+        domainNames: [frontendDomain.domainName],
+        certificate: frontendDomain.certificate,
         priceClass: cloudfront.PriceClass.PRICE_CLASS_100,
         defaultBehavior: {
           origin: origins.S3BucketOrigin.withOriginAccessControl(
@@ -65,6 +82,8 @@ export class NumerviaStack extends Stack {
         }
       }
     );
+
+    createFrontendDns(this, frontendDomain.zone, distribution);
 
     const backendApi = createBackendApi(
       this,

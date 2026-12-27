@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, within, waitFor, act } from "@testing-library/react";
+import { render, screen, fireEvent, act } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import MortgageCalculator from "../src/features/mortgage/MortgageCalculator";
 import { mortgageResult } from "./mortgageFixture";

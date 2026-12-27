@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import Logo from "./Logo";
-import { useTheme } from "../theme/ThemeProvider";
+import { useTheme } from "../theme/useTheme";
 
 const links = [
   { href: "/", label: "Home" },

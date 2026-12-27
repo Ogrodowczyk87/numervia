@@ -2,37 +2,51 @@ import { useEffect, useState } from "react";
 import { getFinancialNews } from "./newsApi";
 import type { NewsFeed } from "./newsApi";
 
-export default function useNewsFeed(feed: "overview" | "housing") {
-  const [snapshot, setSnapshot] = useState<NewsFeed | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+type Feed = NewsFeed["feed"];
+type LoadState = {
+  feed: Feed;
+  snapshot: NewsFeed | null;
+  loading: boolean;
+  error: string;
+};
+
+function pending(feed: Feed): LoadState {
+  return { feed, snapshot: null, loading: true, error: "" };
+}
+
+export default function useNewsFeed(feed: Feed) {
+  const [state, setState] = useState<LoadState>(() => pending(feed));
   const [now, setNow] = useState(Date.now);
+
+  // Reset only when the requested feed changes, before committing its UI.
+  // The guard also handles switching back to a previously requested feed.
+  if (state.feed !== feed) {
+    setState(pending(feed));
+  }
+  const current = state.feed === feed ? state : pending(feed);
+  const { snapshot, loading, error } = current;
+  const unavailable = feed === "housing"
+    ? "Housing news is temporarily unavailable. Please try again later."
+    : "Financial news is temporarily unavailable. Please try again later.";
 
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true);
-    setError("");
-    setSnapshot(null);
     async function load() {
       try {
         const result = await getFinancialNews(controller.signal, feed);
         if (!controller.signal.aborted) {
-          setSnapshot(result);
+          setState({ feed, snapshot: result, loading: false, error: "" });
           setNow(Date.now());
         }
       } catch {
         if (!controller.signal.aborted) {
-          setError(feed === "housing"
-            ? "Housing news is temporarily unavailable. Please try again later."
-            : "Financial news is temporarily unavailable. Please try again later.");
+          setState({ feed, snapshot: null, loading: false, error: unavailable });
         }
-      } finally {
-        if (!controller.signal.aborted) setLoading(false);
       }
     }
     void load();
     return () => controller.abort();
-  }, [feed]);
+  }, [feed, unavailable]);
 
   useEffect(() => {
     if (!snapshot) return;
@@ -55,9 +69,7 @@ export default function useNewsFeed(feed: "overview" | "housing") {
     snapshot: usable,
     articles: usable?.articles ?? [],
     loading,
-    error: expired ? (feed === "housing"
-      ? "Housing news is temporarily unavailable. Please try again later."
-      : "Financial news is temporarily unavailable. Please try again later.") : error,
+    error: expired ? unavailable : error,
     stale: !!usable && (usable.stale || now >= Date.parse(usable.fresh_until)),
   };
 }

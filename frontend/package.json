@@ -30,11 +30,12 @@
     "vitest": "^5.0.5"
   },
   "scripts": {
-    "dev": "vite",
-    "typecheck": "tsc --noEmit",
-    "build": "npm run typecheck && vite build",
-    "preview": "vite preview",
-    "test": "vitest run",
-    "test:watch": "vitest"
+  "dev": "vite",
+  "lint": "eslint . --max-warnings 0",
+  "typecheck": "tsc --noEmit",
+  "build": "npm run typecheck && vite build",
+  "preview": "vite preview",
+  "test": "vitest run",
+  "test:watch": "vitest"
   }
 }

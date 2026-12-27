@@ -7,7 +7,9 @@
 - [x] Zarejestrować numervia.net i potwierdzić publiczną strefę DNS; domena jeszcze nie kieruje na aplikację.
 - [ ] Podłączyć domenę przez ACM/CloudFront/DNS i zaktualizować CORS; szczegóły: [CUSTOM_DOMAIN.md](CUSTOM_DOMAIN.md).
 - [x] Przygotować i sprawdzić paczkę ZIP Lambdy przez Docker; Docker służy do budowania, nie jest metodą wdrożenia kontenera.
-- [ ] Dokończyć stan produkcyjny S3, QA, przegląd uprawnień i kosztów.
+- [x] Zakończyć lokalne QA w uzgodnionym zakresie: ESLint, 86 testów frontendu, TypeScript i build poprawne; użytkownik potwierdził działanie strony, tła i widoku mobilnego.
+- [x] Przejrzeć zależności frontend/infra i zaktualizować je przez npm audit fix bez --force; użytkownik potwierdził 0 zgłoszonych podatności w obu katalogach oraz poprawne sprawdzenia po aktualizacji.
+- [ ] Dokończyć stan produkcyjny S3, przegląd uprawnień i kosztów; sprawdzenie publicznej aplikacji po wdrożeniu pozostaje osobne.
 - [ ] Wykonać osobno zatwierdzone bootstrap i deploy. Stos aplikacji nie jest wdrożony.
 - [ ] Włączać produkcyjne newsy dopiero po wyjaśnieniu warunków dostawców. Kontynuować pozostałe przygotowania bez ich uruchamiania.
 
@@ -59,13 +61,29 @@ python -m ruff check app tests scripts
 python -m pytest -q
 ```
 
+Z katalogu `frontend`:
+
+```sh
+npm audit
+npm run lint && npm test && npm run build
+```
+
+Ostatni potwierdzony wynik: ESLint bez błędów i ostrzeżeń, 43 pliki / 86 testów poprawnych, TypeScript oraz build poprawne. Usunięto nieużywane importy, uporządkowano stan newsów i rozdzielono kontekst, hook oraz komponent motywu. Reguł ESLint nie wyłączano.
+
+Użytkownik zaakceptował lokalne działanie strony, tło light mode i widok mobilny. Tło ma około 1,45 MB, logo około 262 kB; dalsze dopracowanie i optymalizację odłożono. Nie zapisano konkretnego modelu telefonu ani pomiaru pobierania na sieci mobilnej. Kontrolę urządzenia, widgetów/ResizeObserver i wydajności obrazów powtórzyć na publicznej wersji. Komunikat Vitest o tworzeniu środowisk jsdom jest sugestią wydajnościową, nie niezaliczonym testem.
+
 Z katalogu `infra`:
 
 ```sh
+npm audit
 node node_modules/typescript/bin/tsc &&
 node --test tests/content-refresh.test.cjs &&
 npx --no-install cdk synth --no-lookups
 ```
+
+Ostatni zgłoszony wynik `npm audit`: 0 podatności w frontend i infra. Kompilacja, test infrastruktury i synth przeszły po aktualizacji. Wynik audytu dotyczy chwili sprawdzenia i nie gwarantuje braku wszystkich podatności. Ponowić audyt przed publikacją lub po kolejnej zmianie zależności; nie stosować `npm audit fix --force` bez przeglądu.
+
+Backend nadal ma znane ostrzeżenie Starlette/TestClient o httpx; jest zapisane jako osobne zadanie w roadmapie. Nie ukrywać go przez globalne wyciszenie ostrzeżeń.
 
 Bezpośrednie uruchomienie kompilatora omija problem lokalnego skrótu `npx tsc`. Nie instalować osobnego pakietu `tsc`.
 
@@ -81,6 +99,17 @@ Bezpośrednie uruchomienie kompilatora omija problem lokalnego skrótu `npx tsc`
 
 Parametry SSM nie są częścią paczki, a CDK zapisuje wyłącznie ich nazwy. `VITE_*` jest publiczne; nie umieszczać tam sekretów. Szczegóły: [CONTENT_REFRESH.md](CONTENT_REFRESH.md).
 
+## Następny etap: HTTPS i własna domena
+
+- [ ] Przygotować publiczny certyfikat ACM dla `numervia.net` w **US East (N. Virginia), us-east-1**. Certyfikatu jeszcze nie utworzono. Backend, S3 i pozostałe zasoby regionalne pozostają planowane w eu-west-1.
+- [ ] Uzgodnić utworzenie certyfikatu i walidację DNS w istniejącej strefie Route 53. Zachować rekord walidacyjny do odnowień; nie tworzyć drugiej strefy dla tej samej domeny ani nie zmieniać DNS portfolio.
+- [ ] Podłączyć wydany certyfikat i alternate domain name w CloudFront, dodać Alias A/AAAA oraz ustawić dokładny origin CORS `https://numervia.net`.
+- [ ] Zachować Function URL jako osobny adres API; build frontendu ma otrzymać jego rzeczywisty origin, bez sekretów w `VITE_API_BASE_URL`.
+- [ ] Dodać osobny moduł domeny w CDK i jego testy, ponowić kompilację oraz synth przed wdrożeniem.
+- [ ] Przejrzeć zasoby, IAM, koszty, Billing i istniejący alarm, a potem uzyskać wyraźne polecenie bootstrap/deploy.
+
+Plan i źródła wymagań: [CUSTOM_DOMAIN.md](CUSTOM_DOMAIN.md). Rejestracja domeny i istnienie strefy nie oznaczają działającego HTTPS ani wdrożonej aplikacji. Ukończono lokalnie punkty 1, 2, 3, 5 i 6 roadmapy; punkty 4, 7 i 8 pozostają otwarte.
+
 ## Późniejsza publikacja — nadal do wykonania
 
 - [ ] Zamknąć wymagane punkty [roadmapy](AWS_ROADMAP.md) i uzyskać polecenie wdrożenia.
@@ -88,5 +117,5 @@ Parametry SSM nie są częścią paczki, a CDK zapisuje wyłącznie ich nazwy. `
 - [ ] Wykonać bootstrap/deploy dopiero po zatwierdzeniu. Push na GitHub nie uruchamia wdrożenia; pipeline CI/CD nie jest skonfigurowany.
 - [ ] Zbudować frontend z rzeczywistym originem API i opublikować go w prywatnym S3 obsługiwanym przez CloudFront.
 - [ ] Przy uploadzie ustawić `Cache-Control: no-cache` dla `index.html`, a `public, max-age=31536000, immutable` tylko dla assets z hashem w nazwie. Sama polityka cache CDK nie ustawia metadanych obiektów S3.
-- [ ] Sprawdzić publiczne HTTPS, CORS, podstrony, kalkulator, widok mobilny i dopuszczone dodatki; potwierdzić nagłówki odpowiedzi.
+- [ ] Sprawdzić publiczne HTTPS, CORS, podstrony, kalkulator, widok mobilny i dopuszczone dodatki; potwierdzić nagłówki odpowiedzi, model fizycznego telefonu, widgety/ResizeObserver i ładowanie obrazów na sieci mobilnej.
 - [ ] Zapisać adres publiczny, sposób aktualizacji frontendu, inwalidacji CloudFront i powrotu do poprzedniej wersji. Tych procedur nie zweryfikowano na wdrożeniu.

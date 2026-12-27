@@ -1,7 +1,6 @@
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import FinancialNews from "../src/features/news/FinancialNews";
-import { article } from "./newsFixture";
 
 test.each([new TypeError("Network unavailable"), new DOMException("Timeout", "TimeoutError")])("handles network and timeout failures", async (error) => {
   vi.stubGlobal("fetch", vi.fn().mockRejectedValue(error));

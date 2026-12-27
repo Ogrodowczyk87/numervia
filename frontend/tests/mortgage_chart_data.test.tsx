@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, within, waitFor, act } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import type { ReactNode } from "react";
 import MortgageChart from "../src/features/mortgage/MortgageChart";

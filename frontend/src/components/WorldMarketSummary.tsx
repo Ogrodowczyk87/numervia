@@ -1,5 +1,5 @@
 import { createElement } from "react";
-import { useTheme } from "../theme/ThemeProvider";
+import { useTheme } from "../theme/useTheme";
 
 export default function WorldMarketSummary() {
   const { theme } = useTheme();

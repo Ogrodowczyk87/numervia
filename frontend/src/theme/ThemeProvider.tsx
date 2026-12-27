@@ -1,7 +1,8 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
+import { ThemeContext } from "./ThemeContext";
+import type { Theme } from "./ThemeContext";
 
-type Theme = "light" | "dark";
 const storageKey = "numervia-theme";
 
 function savedTheme(): Theme | null {
@@ -12,11 +13,6 @@ function savedTheme(): Theme | null {
     return null;
   }
 }
-
-const ThemeContext = createContext<{ theme: Theme; toggleTheme: () => void }>({
-  theme: "dark",
-  toggleTheme: () => {},
-});
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [preference, setPreference] = useState<Theme | null>(savedTheme);
@@ -49,8 +45,4 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }
 
   return <ThemeContext.Provider value={{ theme, toggleTheme }}>{children}</ThemeContext.Provider>;
-}
-
-export function useTheme() {
-  return useContext(ThemeContext);
 }

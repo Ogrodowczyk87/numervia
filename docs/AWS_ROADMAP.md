@@ -2,7 +2,7 @@
 
 ## Główne etapy do odhaczenia
 
-Ukończono lokalnie 4 z 8 głównych etapów: punkty 1, 2, 3 i 5. Pozostają punkty 4, 6, 7 i 8. Punkt 4 jest częściowo wykonany; przygotowania można kontynuować bez włączania produkcyjnych newsów. Następny etap lokalny to punkt 6: kontrola jakości. Odhaczenie oznacza przygotowanie i sprawdzenie lokalne, nie uruchomienie zasobów AWS. Szczegółowa lista znajduje się poniżej.
+Ukończono lokalnie 5 z 8 głównych etapów: punkty 1, 2, 3, 5 i 6 w uzgodnionym zakresie lokalnym. Pozostają punkty 4, 7 i 8. Punkt 4 jest częściowo wykonany; produkcyjne newsy pozostają wyłączone. Następny krok to przygotowanie certyfikatu ACM dla numervia.net w us-east-1, a następnie konfiguracji CloudFront, DNS i CORS. Kontrolę publicznej wersji po wdrożeniu wykonujemy osobno; lokalne QA jej nie zastępuje. Odhaczenie oznacza przygotowanie i sprawdzenie lokalne, nie uruchomienie zasobów AWS. Szczegółowa lista znajduje się poniżej.
 
 - [x] **1. Dokończyć aktualizowanie stanu w S3.** Gotowe lokalnie: odczyt z ETag, zapis warunkowy, rezerwacje prób, obsługa konfliktów oraz jawna inicjalizacja bez nadpisywania istniejącego stanu. Sprawdzone testami na atrapach; pełny backend: 372 testy i Ruff poprawne. Bez wdrożenia AWS.
 - [x] **2. Dodać zadania odświeżające i harmonogramy — GOTOWE LOKALNIE.** Handlery newsów i filmów, odczyt SecureString z SSM, ograniczone role, dwie Lambdy i harmonogramy co 6 h UTC z kontrolą czasu oraz ponowień. Harmonogramy domyślnie wyłączone; bez zasobów AWS i wywołań live. Backend: 411 testów i Ruff; kompilacja, test infrastruktury i synth poprawne. Instrukcja: docs/CONTENT_REFRESH.md. Utworzenie sekretów i stanu live oraz włączenie zadań pozostają częścią przygotowania i wdrożenia.
@@ -12,7 +12,7 @@ Ukończono lokalnie 4 z 8 głównych etapów: punkty 1, 2, 3 i 5. Pozostają pun
 - [x] W ramach punktu 4 utworzyć w eu-west-1 parametr /numervia/providers/youtube jako Standard SecureString z alias/aws/ssm. Potwierdzono komunikatem konsoli; wartość pozostaje poza kodem, dokumentacją i Git. Nie uruchomiono Lambdy ani odświeżania.
 - [ ] W ramach punktu 4 wyjaśnić warunki publicznego cache newsów na planach Free: Currents nie obejmuje domyślnie tymczasowego cache, a ogólne warunki Marketaux nie potwierdzają planowanego zakresu. Uzyskać potwierdzenie od dostawców przed włączeniem produkcyjnych newsów. Źródła: [Currents](https://currentsapi.services/en/product/price), [Marketaux](https://www.marketaux.com/tos).
 - [x] **5. Przebudować paczkę Lambda — GOTOWE LOKALNIE.** build_lambda.py instaluje zależności, kopiuje śledzone pliki Pythona i uruchamia verify_lambda.py bez sieci; dopiero po sprawdzeniu zastępuje backend/build/lambda-next. Trzy handlery importują się, health zwraca 200. CDK wskazuje nową paczkę; Ruff, test infrastruktury, kompilacja i synth poprawne. Instrukcja: docs/DEPLOYMENT.md. Bez wdrożenia i automatycznego deploy po pushu.
-- [ ] **6. Zamknąć kontrolę jakości.** Skonfigurować ESLint frontendu, sprawdzić telefon, pełny widok widgetów, wydajność obrazów i ostrzeżenia zależności.
+- [x] **6. Zamknąć kontrolę jakości — GOTOWE LOKALNIE W UZGODNIONYM ZAKRESIE.** ESLint bez wyłączeń reguł, 86 testów frontendu, TypeScript i build poprawne. Usunięto nieużywane importy; poprawiono stan newsów i podział motywu. Użytkownik potwierdził działanie strony, tła oraz widoku mobilnego. npm audit: 0 zgłoszonych podatności we frontendzie i infra po aktualizacjach bez --force; kompilacja CDK, test infrastruktury i synth poprawne. Dalsze dopracowanie tła odłożone; pomiar wydajności obrazów, konkretny model telefonu i ponowna kontrola widgetów/ResizeObserver nie zostały osobno udokumentowane — sprawdzić przy kontroli publicznej wersji. Informacja jsdom dotyczy wydajności testów; znane ostrzeżenie backendu Starlette/httpx pozostaje osobnym punktem.
 - [ ] **7. Przejrzeć finalną infrastrukturę i koszty.** Dodać obsługę zakupionej numervia.net (ACM us-east-1, CloudFront, istniejąca strefa DNS i CORS), wykonać testy i synth; przegląd uprawnień, sekretów, Billing i alarmu budżetowego. Plan: docs/CUSTOM_DOMAIN.md.
 - [ ] **8. Zatwierdzić i wykonać pierwsze wdrożenie.** Po ukończeniu przygotowań uzyskać wyraźne polecenie wykonania bootstrap i deploy, opublikować frontend z właściwym adresem API oraz sprawdzić publiczną stronę. Harmonogramy włączyć dopiero po przygotowaniu stanu live, sekretów i aktualnej paczki Lambda oraz potwierdzeniu limitów i warunków dostawców.
 
@@ -35,7 +35,7 @@ Ukończono lokalnie 4 z 8 głównych etapów: punkty 1, 2, 3 i 5. Pozostają pun
 
 - [x] Zapisać wyniki i listę problemów wymagających poprawy przed publikacją.
 
-- [ ] Skonfigurować i uruchomić ESLint frontendu.
+- [x] Skonfigurować i uruchomić ESLint frontendu: eslint.config.js, npm run lint z --max-warnings 0. Usunięto 73 nieużywane importy z 24 plików testów; naprawiono hook newsów i rozdzielono ThemeProvider, ThemeContext oraz useTheme. Lint, 86 testów i build poprawne.
 
 - [ ] Sprawdzić zgodność zależności testowych Starlette/httpx przed usunięciem ostrzeżenia TestClient.
 
@@ -47,9 +47,9 @@ Ukończono lokalnie 4 z 8 głównych etapów: punkty 1, 2, 3 i 5. Pozostają pun
 
 - [x] Sprawdzić obsługę klawiaturą, widoczny fokus i przewijanie tabeli.
 
-- [ ] Wykonać końcowe QA na fizycznym telefonie oraz z załadowanymi treściami i widgetami zewnętrznymi; sprawdzić również ostrzeżenie ResizeObserver.
+- [x] Przyjąć potwierdzenie użytkownika, że lokalna strona, tło i widok mobilny działają. Nie odnotowano modelu fizycznego telefonu ani osobnego wyniku ponownej kontroli widgetów/ResizeObserver; te szczegóły pozostają do potwierdzenia w publicznej wersji.
 
-- [ ] Ocenić wpływ rozmiaru tła i logo na czas ładowania strony.
+- [x] Ocenić rozmiary obrazów z raportu buildu: tło około 1,45 MB, logo około 262 kB. Wzmocnić widoczność tła light mode przez mniejsze krycie nakładki; użytkownik zaakceptował efekt i odłożył dalsze dopracowanie. Nie wykonano osobnego pomiaru czasu pobierania na sieci mobilnej; optymalizacja i pomiar pozostają zadaniem po uruchomieniu wersji próbnej.
 
 - [x] Ocenić ostrzeżenie o rozmiarze paczki z Recharts (LL-047) i zapisać decyzję.
 
@@ -193,7 +193,9 @@ Ukończono lokalnie 4 z 8 głównych etapów: punkty 1, 2, 3 i 5. Pozostają pun
 
 - [ ] Podłączyć numervia.net: wykorzystać istniejącą strefę, certyfikat ACM w us-east-1 z walidacją DNS, alternate domain name i certyfikat CloudFront, Alias A/AAAA oraz origin CORS https://numervia.net. Osobny moduł i testy; plan w docs/CUSTOM_DOMAIN.md. Certyfikat i rekordy aplikacji nie są jeszcze utworzone.
 
-- [ ] Po dodaniu pozostałych zasobów ponownie wykonać synth, przejrzeć cały szablon, uprawnienia i uaktualnić wycenę. Ocenić dwa zgłoszenia moderate dotyczące zależności CDK; nie używać audit fix --force bez przeglądu zmian.
+- [x] Przejrzeć zgłoszenia zależności i wykonać npm audit fix bez --force w frontend oraz infra. Użytkownik potwierdził npm audit: 0 podatności w obu katalogach, frontend lint/86 testów/build oraz CDK kompilację/test/synth poprawne po aktualizacji. Jest to wynik audytu na moment sprawdzenia, nie gwarancja braku wszystkich podatności.
+
+- [ ] Po dodaniu certyfikatu, domeny i pozostałych zasobów ponownie wykonać synth, przejrzeć pełny szablon, uprawnienia oraz uaktualnić wycenę.
 
 ### 7. Zatwierdzenie wdrożenia
 
@@ -219,7 +221,7 @@ Ukończono lokalnie 4 z 8 głównych etapów: punkty 1, 2, 3 i 5. Pozostają pun
 
 - [ ] Sprawdzić health endpoint oraz pełne obliczenie kredytu.
 
-- [ ] Sprawdzić telefon, wykres, tabelę, odświeżanie strony i błędy API.
+- [ ] Sprawdzić publiczną stronę na fizycznym telefonie, wykres, tabelę, odświeżanie i błędy API; zapisać urządzenie oraz wynik kontroli widgetów/ResizeObserver i ładowania obrazów na sieci mobilnej.
 
 - [ ] Sprawdzić HTTPS, CORS i funkcje dodatkowe dopuszczone do publikacji.
 

@@ -5,7 +5,12 @@ const { Template } = require('aws-cdk-lib/assertions');
 const { NumerviaStack } = require('../dist/lib/numervia-stack');
 
 test('refresh infrastructure limits access and starts with disabled schedules', () => {
-  const template = Template.fromStack(new NumerviaStack(new App(), 'TestStack')).toJSON();
+  const template = Template.fromStack(new NumerviaStack(new App(), 'TestStack', {
+    frontendDomain: {
+      certificateArn: 'arn:aws:acm:us-east-1:111111111111:certificate/00000000-0000-0000-0000-000000000000',
+      hostedZoneId: 'ZEXAMPLE'
+    }
+  })).toJSON();
   const entries = Object.entries(template.Resources);
   const workers = entries.filter(([, r]) => r.Type === 'AWS::Lambda::Function' && r.Properties.Handler.includes('refresh_handler'));
   assert.equal(workers.length, 2);

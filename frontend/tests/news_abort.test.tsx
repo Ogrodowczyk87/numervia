@@ -1,7 +1,6 @@
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import FinancialNews from "../src/features/news/FinancialNews";
-import { article } from "./newsFixture";
 
 test("aborts the request on unmount", () => {
   const fetchMock = vi.fn(() => new Promise(() => {}));

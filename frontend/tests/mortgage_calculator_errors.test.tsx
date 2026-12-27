@@ -1,7 +1,6 @@
-import { render, screen, fireEvent, within, waitFor, act } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import MortgageCalculator from "../src/features/mortgage/MortgageCalculator";
-import { mortgageResult } from "./mortgageFixture";
 vi.mock("../src/features/mortgage/MortgageChart", () => ({ default: () => <div>Balance chart</div> }));
 
 test.each([

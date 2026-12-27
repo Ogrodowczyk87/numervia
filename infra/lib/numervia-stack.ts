@@ -2,6 +2,7 @@ import {
   CfnOutput,
   RemovalPolicy,
   Stack,
+  Tags,
   type StackProps
 } from "aws-cdk-lib";
 import * as cloudfront from "aws-cdk-lib/aws-cloudfront";
@@ -12,6 +13,7 @@ import * as path from "node:path";
 import { createFrontendCachePolicy } from "./frontend-cache";
 import { importFrontendDomain } from "./frontend-domain";
 import { createFrontendDns } from "./frontend-dns";
+import { createCostGuard } from "./cost-guard";
 import { createContentRefresh } from "./content-refresh";
 import { createBackendApi } from "./backend-api";
 import { createBackendUrl } from "./backend-url";
@@ -30,6 +32,7 @@ export interface NumerviaStackProps extends StackProps {
 export class NumerviaStack extends Stack {
   constructor(scope: Construct, id: string, props: NumerviaStackProps) {
     super(scope, id, props);
+    Tags.of(this).add("Project", "Numervia");
 
     const frontendDomain = importFrontendDomain(
       this,
@@ -87,12 +90,13 @@ export class NumerviaStack extends Stack {
 
     const backendApi = createBackendApi(
       this,
-      `https://${distribution.distributionDomainName}`
+      `https://${frontendDomain.domainName}`
     );
 
     grantContentStateRead(contentStateBucket, backendApi);
     configureContentStateRead(contentStateBucket, backendApi);
-    createContentRefresh(this, contentStateBucket);
+    const refresh = createContentRefresh(this, contentStateBucket);
+    createCostGuard(this, [backendApi, ...refresh.workers], refresh.schedules, distribution);
     const backendUrl = createBackendUrl(backendApi);
 
     new CfnOutput(this, "BackendUrl", {
@@ -100,7 +104,7 @@ export class NumerviaStack extends Stack {
     });
 
     new CfnOutput(this, "FrontendUrl", {
-      value: `https://${distribution.distributionDomainName}`
+      value: `https://${frontendDomain.domainName}`
     });
   }
 }

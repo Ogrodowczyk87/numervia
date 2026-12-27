@@ -4,6 +4,12 @@ Data sprawdzenia: 15 listopada 2026. Region wybrany przez użytkownika: **Europe
 
 Status: szacunek lokalny na podstawie publicznych cenników. Model pochodzi z pierwotnego oszacowania; nie wykonano bootstrap/deploy aplikacji. Od tego czasu osobno utworzono parametr YouTube w SSM Standard SecureString, bez własnego klucza KMS. Nie potwierdzono rzeczywistego rachunku. Użytkownik korzysta z IAM i nie sprawdził Billing; plan konta, kredyty, wykorzystanie Free Tier i obecne opłaty pozostają nieznane. Nie potrzebujemy kosztów innych projektów do policzenia modelu Numervii, ale inne projekty mogą zużywać wspólne bezpłatne pule.
 
+## Dodane zabezpieczenie kosztów — konfiguracja lokalna
+
+Plan infrastruktury rozszerzono o czwartą Lambdę CostShutdown (128 MiB, timeout 120 s, concurrency 1), dwa tematy SNS, miesięczny budżet operacyjny i kolejkę SQS nieudanych zdarzeń z retencją 14 dni. Mechanizm uruchamia się po powiadomieniu budżetowym, nie przy każdej wizycie. Te zasoby oraz funkcja CloudFront obsługująca podstrony nie są osobno ujęte w historycznej tabeli 0,46 USD; nie traktować jej jako finalnej wyceny obecnego stacka. Domena i DNS są opisane osobno poniżej.
+
+Progi to 5 USD ostrzeżenia i 10 USD próby zatrzymania zasobów oznaczonych Project=Numervia, bez odejmowania kredytów/zwrotów i bez podatku. Zakup domeny, inne projekty oraz nieoznaczone koszty pozostają poza filtrem. Istniejący alert konta 20 USD zachowujemy. Zabezpieczenie wymaga wdrożenia, aktywacji tagu i sprawdzenia w AWS; nie jest twardym limitem rachunku. [Instrukcja COST_GUARD.md](COST_GUARD.md).
+
 ## Wynik i jego znaczenie
 
 Dla przyjętego małego ruchu model daje **około 0,46 USD/miesiąc przed podatkami**, jeśli wszystkie opisane wolumeny rozliczymy po stawkach jednostkowych bez dostępnych bezpłatnych pul. To obliczenie na podstawie założeń, nie prognoza rachunku ani twardy limit. Dla planowania można zostawić bufor do kilku USD; jego wysokość nie zatrzymuje naliczania opłat.

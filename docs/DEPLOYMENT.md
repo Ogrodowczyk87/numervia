@@ -5,7 +5,7 @@
 - [x] Przygotować lokalne definicje CDK dla eu-west-1 (Ireland).
 - [x] Utworzyć osobno parametr YouTube w Parameter Store jako Standard SecureString.
 - [x] Zarejestrować numervia.net i potwierdzić publiczną strefę DNS; domena jeszcze nie kieruje na aplikację.
-- [ ] Podłączyć domenę przez ACM/CloudFront/DNS i zaktualizować CORS; szczegóły: [CUSTOM_DOMAIN.md](CUSTOM_DOMAIN.md).
+- [x] Przygotować lokalnie podłączenie domeny przez ACM/CloudFront/DNS i CORS: certyfikat ma status Issued, CDK definiuje domenę, Alias A/AAAA oraz https://numervia.net jako origin CORS i FrontendUrl. Kompilacja, test infrastruktury i synth poprawne; konfiguracja aplikacji nie jest jeszcze wdrożona. Szczegóły: [CUSTOM_DOMAIN.md](CUSTOM_DOMAIN.md).
 - [x] Przygotować i sprawdzić paczkę ZIP Lambdy przez Docker; Docker służy do budowania, nie jest metodą wdrożenia kontenera.
 - [x] Zakończyć lokalne QA w uzgodnionym zakresie: ESLint, 86 testów frontendu, TypeScript i build poprawne; użytkownik potwierdził działanie strony, tła i widoku mobilnego.
 - [x] Przejrzeć zależności frontend/infra i zaktualizować je przez npm audit fix bez --force; użytkownik potwierdził 0 zgłoszonych podatności w obu katalogach oraz poprawne sprawdzenia po aktualizacji.
@@ -77,7 +77,7 @@ Z katalogu `infra`:
 ```sh
 npm audit
 node node_modules/typescript/bin/tsc &&
-node --test tests/content-refresh.test.cjs &&
+node --test tests/*.test.cjs &&
 npx --no-install cdk synth --no-lookups
 ```
 
@@ -99,16 +99,27 @@ Bezpośrednie uruchomienie kompilatora omija problem lokalnego skrótu `npx tsc`
 
 Parametry SSM nie są częścią paczki, a CDK zapisuje wyłącznie ich nazwy. `VITE_*` jest publiczne; nie umieszczać tam sekretów. Szczegóły: [CONTENT_REFRESH.md](CONTENT_REFRESH.md).
 
-## Następny etap: HTTPS i własna domena
+## HTTPS i własna domena — stan przygotowania
 
-- [ ] Przygotować publiczny certyfikat ACM dla `numervia.net` w **US East (N. Virginia), us-east-1**. Certyfikatu jeszcze nie utworzono. Backend, S3 i pozostałe zasoby regionalne pozostają planowane w eu-west-1.
-- [ ] Uzgodnić utworzenie certyfikatu i walidację DNS w istniejącej strefie Route 53. Zachować rekord walidacyjny do odnowień; nie tworzyć drugiej strefy dla tej samej domeny ani nie zmieniać DNS portfolio.
-- [ ] Podłączyć wydany certyfikat i alternate domain name w CloudFront, dodać Alias A/AAAA oraz ustawić dokładny origin CORS `https://numervia.net`.
+- [x] Utworzyć publiczny certyfikat ACM dla `numervia.net` w **US East (N. Virginia), us-east-1** i potwierdzić status Issued. Użytkownik potwierdził wynik w konsoli. Backend, S3 i pozostałe zasoby regionalne pozostają planowane w eu-west-1.
+- [x] Utworzyć rekord walidacyjny ACM w istniejącej strefie Route 53 i potwierdzić walidację DNS. Zachować ten rekord do odnowień; nie tworzono drugiej strefy ani nie zmieniano DNS portfolio.
+- [x] Przygotować w kodzie CDK wydany certyfikat i alternate domain name CloudFront, Alias A/AAAA oraz dokładny origin CORS i FrontendUrl `https://numervia.net`. Zweryfikowano wygenerowany szablon; rekordy aplikacji oraz konfiguracja CloudFront i backendu nie zostały wdrożone.
 - [ ] Zachować Function URL jako osobny adres API; build frontendu ma otrzymać jego rzeczywisty origin, bez sekretów w `VITE_API_BASE_URL`.
-- [ ] Dodać osobny moduł domeny w CDK i jego testy, ponowić kompilację oraz synth przed wdrożeniem.
+- [x] Dodać osobne moduły frontend-domain.ts, frontend-domain-config.ts i frontend-dns.ts; wczytywać konfigurację z ignorowanego infra/.env.local. Kompilacja i istniejący test infrastruktury (uzupełniony o CORS i FrontendUrl) poprawne. Synth --no-lookups oraz kontrola szablonu potwierdziły domenę, odwołanie do certyfikatu, Alias A/AAAA, CORS i output.
+- [x] Uzupełnić trwałe testy modułów domeny o brakujące/puste ustawienia, trim, region certyfikatu, powiązanie certyfikatu i domeny z CloudFront oraz Alias A/AAAA. Testy korzystają z fikcyjnych danych.
 - [ ] Przejrzeć zasoby, IAM, koszty, Billing i istniejący alarm, a potem uzyskać wyraźne polecenie bootstrap/deploy.
 
-Plan i źródła wymagań: [CUSTOM_DOMAIN.md](CUSTOM_DOMAIN.md). Rejestracja domeny i istnienie strefy nie oznaczają działającego HTTPS ani wdrożonej aplikacji. Ukończono lokalnie punkty 1, 2, 3, 5 i 6 roadmapy; punkty 4, 7 i 8 pozostają otwarte.
+Plan i źródła wymagań: [CUSTOM_DOMAIN.md](CUSTOM_DOMAIN.md). Certyfikat jest wydany, lecz HTTPS aplikacji i kierowanie domeny na CloudFront wymagają wdrożenia przygotowanej konfiguracji. Własna domena obejmuje numervia.net; www nie skonfigurowano. Ukończono lokalnie punkty 1, 2, 3, 5 i 6 roadmapy; punkty 4, 7 i 8 pozostają otwarte.
+
+## Zabezpieczenie kosztów — przygotowane lokalnie
+
+- [x] Przygotować osobny budżet operacyjny Project=Numervia: ostrzeżenie po 5 USD i automatyczną próbę wyłączenia po 10 USD, bez ingerencji w inne projekty.
+- [x] Dodać osobną funkcję CostShutdown z własnym assetem infra/functions/cost-shutdown, dwoma tematami SNS i kolejką nieudanych zdarzeń. Trzy handlery w paczce backendu pozostają bez zmian; infrastruktura zawiera teraz cztery Lambdy.
+- [x] Ograniczyć uprawnienia logowania trzech Lambd aplikacji do ich własnych grup; kompilacja i testy infrastruktury poprawne.
+- [ ] Aktywować tag Project w Billing, podać BudgetAlertEmail przy wdrożeniu i potwierdzić obie subskrypcje e-mail. Zweryfikować, że budżet widzi koszty właściwego projektu.
+- [ ] Po osobnym poleceniu wykonać wdrożenie i kontrolowany test wyłączenia oraz przywrócenia. Do tego czasu mechanizm nie działa na AWS.
+
+Nie jest to twardy limit 20 USD. Budżet nie obejmuje zakupu domeny, podatku, nieoznaczonych istniejących zasobów ani kosztów innych projektów. Billing i wyłączenie CloudFront mają opóźnienia; S3, DNS i inne pozostawione zasoby mogą nadal kosztować. Wyłączenie zmienia stan poza CloudFormation; nie zakładać, że zwykły deploy automatycznie przywróci właściwości. Instrukcja, ograniczenia i obsługa błędów: [COST_GUARD.md](COST_GUARD.md).
 
 ## Późniejsza publikacja — nadal do wykonania
 

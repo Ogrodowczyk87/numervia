@@ -2,7 +2,7 @@
 
 ## Główne etapy do odhaczenia
 
-Ukończono lokalnie 5 z 8 głównych etapów: punkty 1, 2, 3, 5 i 6 w uzgodnionym zakresie lokalnym. Pozostają punkty 4, 7 i 8. Punkt 4 jest częściowo wykonany; produkcyjne newsy pozostają wyłączone. Następny krok to przygotowanie certyfikatu ACM dla numervia.net w us-east-1, a następnie konfiguracji CloudFront, DNS i CORS. Kontrolę publicznej wersji po wdrożeniu wykonujemy osobno; lokalne QA jej nie zastępuje. Odhaczenie oznacza przygotowanie i sprawdzenie lokalne, nie uruchomienie zasobów AWS. Szczegółowa lista znajduje się poniżej.
+Ukończono lokalnie 5 z 8 głównych etapów: punkty 1, 2, 3, 5 i 6 w uzgodnionym zakresie lokalnym. Pozostają punkty 4, 7 i 8. Punkt 4 jest częściowo wykonany; produkcyjne newsy pozostają wyłączone. Certyfikat ACM dla numervia.net w us-east-1 ma status Issued; konfiguracja CloudFront, Alias A/AAAA, CORS i FrontendUrl jest przygotowana oraz sprawdzona lokalnie. Pozostaje finalny przegląd infrastruktury, uprawnień i kosztów przed wdrożeniem. Kontrolę publicznej wersji po wdrożeniu wykonujemy osobno; lokalne QA jej nie zastępuje. Odhaczenie oznacza przygotowanie i sprawdzenie lokalne, nie uruchomienie zasobów AWS. Szczegółowa lista znajduje się poniżej.
 
 - [x] **1. Dokończyć aktualizowanie stanu w S3.** Gotowe lokalnie: odczyt z ETag, zapis warunkowy, rezerwacje prób, obsługa konfliktów oraz jawna inicjalizacja bez nadpisywania istniejącego stanu. Sprawdzone testami na atrapach; pełny backend: 372 testy i Ruff poprawne. Bez wdrożenia AWS.
 - [x] **2. Dodać zadania odświeżające i harmonogramy — GOTOWE LOKALNIE.** Handlery newsów i filmów, odczyt SecureString z SSM, ograniczone role, dwie Lambdy i harmonogramy co 6 h UTC z kontrolą czasu oraz ponowień. Harmonogramy domyślnie wyłączone; bez zasobów AWS i wywołań live. Backend: 411 testów i Ruff; kompilacja, test infrastruktury i synth poprawne. Instrukcja: docs/CONTENT_REFRESH.md. Utworzenie sekretów i stanu live oraz włączenie zadań pozostają częścią przygotowania i wdrożenia.
@@ -13,7 +13,9 @@ Ukończono lokalnie 5 z 8 głównych etapów: punkty 1, 2, 3, 5 i 6 w uzgodniony
 - [ ] W ramach punktu 4 wyjaśnić warunki publicznego cache newsów na planach Free: Currents nie obejmuje domyślnie tymczasowego cache, a ogólne warunki Marketaux nie potwierdzają planowanego zakresu. Uzyskać potwierdzenie od dostawców przed włączeniem produkcyjnych newsów. Źródła: [Currents](https://currentsapi.services/en/product/price), [Marketaux](https://www.marketaux.com/tos).
 - [x] **5. Przebudować paczkę Lambda — GOTOWE LOKALNIE.** build_lambda.py instaluje zależności, kopiuje śledzone pliki Pythona i uruchamia verify_lambda.py bez sieci; dopiero po sprawdzeniu zastępuje backend/build/lambda-next. Trzy handlery importują się, health zwraca 200. CDK wskazuje nową paczkę; Ruff, test infrastruktury, kompilacja i synth poprawne. Instrukcja: docs/DEPLOYMENT.md. Bez wdrożenia i automatycznego deploy po pushu.
 - [x] **6. Zamknąć kontrolę jakości — GOTOWE LOKALNIE W UZGODNIONYM ZAKRESIE.** ESLint bez wyłączeń reguł, 86 testów frontendu, TypeScript i build poprawne. Usunięto nieużywane importy; poprawiono stan newsów i podział motywu. Użytkownik potwierdził działanie strony, tła oraz widoku mobilnego. npm audit: 0 zgłoszonych podatności we frontendzie i infra po aktualizacjach bez --force; kompilacja CDK, test infrastruktury i synth poprawne. Dalsze dopracowanie tła odłożone; pomiar wydajności obrazów, konkretny model telefonu i ponowna kontrola widgetów/ResizeObserver nie zostały osobno udokumentowane — sprawdzić przy kontroli publicznej wersji. Informacja jsdom dotyczy wydajności testów; znane ostrzeżenie backendu Starlette/httpx pozostaje osobnym punktem.
-- [ ] **7. Przejrzeć finalną infrastrukturę i koszty.** Dodać obsługę zakupionej numervia.net (ACM us-east-1, CloudFront, istniejąca strefa DNS i CORS), wykonać testy i synth; przegląd uprawnień, sekretów, Billing i alarmu budżetowego. Plan: docs/CUSTOM_DOMAIN.md.
+- [ ] **7. Przejrzeć finalną infrastrukturę i koszty.** Obsługa numervia.net przygotowana lokalnie: istniejący certyfikat ACM, CloudFront, Alias A/AAAA, CORS i FrontendUrl; kompilacja, test infrastruktury i synth poprawne. Pozostaje finalny przegląd uprawnień, sekretów, Billing, wyceny i alarmu budżetowego. Plan: docs/CUSTOM_DOMAIN.md.
+- [x] W ramach punktu 7 ograniczyć logowanie trzech Lambd do własnych grup oraz przygotować lokalny budżet Project=Numervia: ostrzeżenie po 5 USD, próba wyłączenia po 10 USD (trzy Lambdy, dwa harmonogramy, CloudFront); odrębna funkcja, SNS, ograniczone IAM, ponowienia i kolejka błędów. Testy infrastruktury i funkcji na atrapach poprawne. To nie gwarantuje limitu 20 USD; szczegóły docs/COST_GUARD.md.
+- [ ] W ramach punktu 7 aktywować tag kosztowy Project w Billing, potwierdzić subskrypcje e-mail, widoczność kosztów oraz po zatwierdzonym wdrożeniu przetestować wyłączenie i ręczne przywracanie. Nie oznaczać zabezpieczenia jako aktywnego przed tym sprawdzeniem.
 - [ ] **8. Zatwierdzić i wykonać pierwsze wdrożenie.** Po ukończeniu przygotowań uzyskać wyraźne polecenie wykonania bootstrap i deploy, opublikować frontend z właściwym adresem API oraz sprawdzić publiczną stronę. Harmonogramy włączyć dopiero po przygotowaniu stanu live, sekretów i aktualnej paczki Lambda oraz potwierdzeniu limitów i warunków dostawców.
 
 ## Zasady korzystania z planu
@@ -25,7 +27,7 @@ Ukończono lokalnie 5 z 8 głównych etapów: punkty 1, 2, 3, 5 i 6 w uzgodniony
 - Realizować tylko uzgodnione zadanie. Kod aplikacji użytkownik edytuje sam z pomocą asystenta, chyba że wyraźnie zleci zmianę.
 - Tworzenie zasobów AWS, wdrożenie, zmiany uprawnień, usuwanie zasobów, commit i push wymagają wyraźnego polecenia.
 - Chronić sekrety; nie korzystać z płatnych zewnętrznych API.
-- Stos aplikacji nie ma bootstrap ani deploy; osobno utworzono parametr YouTube w SSM oraz zarejestrowano numervia.net z publiczną strefą DNS. Harmonogramy są domyślnie wyłączone; brak odpowiedzi dostawców nie wstrzymuje lokalnego QA, ale produkcyjne newsy pozostają wyłączone.
+- Stos aplikacji nie ma bootstrap ani deploy; osobno utworzono parametr YouTube w SSM, zarejestrowano numervia.net z publiczną strefą DNS oraz wydano certyfikat ACM po dodaniu rekordu walidacji DNS. Harmonogramy są domyślnie wyłączone; brak odpowiedzi dostawców nie wstrzymuje lokalnego QA, ale produkcyjne newsy pozostają wyłączone.
 
 ### 1. Sprawdzenie obecnej aplikacji — GOTOWE (14 listopada 2026)
 
@@ -93,7 +95,7 @@ Ukończono lokalnie 5 z 8 głównych etapów: punkty 1, 2, 3, 5 i 6 w uzgodniony
 
 - [x] Dodać VITE_API_BASE_URL dla wszystkich klientów API. Proxy Vite pozostaje opcją lokalną; produkcyjny build korzysta ze skonfigurowanego originu backendu.
 
-- [x] Przygotować CORS: ALLOWED_ORIGINS, dokładne originy, bez wildcard i credentials; testy preflight oraz odrzuconych originów. Prawdziwy origin CloudFront zostanie ustawiony po utworzeniu infrastruktury.
+- [x] Przygotować CORS: ALLOWED_ORIGINS, dokładne originy, bez wildcard i credentials; testy preflight oraz odrzuconych originów. W konfiguracji CDK backendu ustawiono dokładny origin https://numervia.net; działanie publiczne pozostaje do sprawdzenia po wdrożeniu.
 
 - [x] Opisać konfigurację środowiska w .env.example, README i AWS_APP_PREPARATION.md; nie dodano sekretów ani kluczy do frontendu.
 
@@ -127,7 +129,7 @@ Ukończono lokalnie 5 z 8 głównych etapów: punkty 1, 2, 3, 5 i 6 w uzgodniony
 
 - [x] Przygotować requirements-lambda.lock.txt i lokalną paczkę backend/build/lambda-next w kontenerze AWS Python 3.14 dla Linux x86_64. Użytkownik potwierdził import handlera i symulację health payload v2: HTTP 200, {"status":"ok"}. Paczka build jest ignorowana przez Git.
 
-- [x] Opisać Lambda API w osobnym infra/lib/backend-api.ts i podłączyć do stacka: Python 3.14, x86_64, app.handler.handler, paczka z fromAsset i dokładny origin CloudFront dla CORS w FastAPI.
+- [x] Opisać Lambda API w osobnym infra/lib/backend-api.ts i podłączyć do stacka: Python 3.14, x86_64, app.handler.handler, paczka z fromAsset i dokładny origin https://numervia.net dla CORS w FastAPI.
 
 - [x] Dodać Function URL w osobnym backend-url.ts oraz output BackendUrl. Sprawdzono AuthType NONE, uprawnienia InvokeFunctionUrl z FunctionUrlAuthType NONE i InvokeFunction z InvokedViaFunctionUrl=true, output oraz brak drugiej konfiguracji CORS. Nie wdrożono publicznego API.
 
@@ -191,7 +193,7 @@ Ukończono lokalnie 5 z 8 głównych etapów: punkty 1, 2, 3, 5 i 6 w uzgodniony
 
 - [x] Wykonać kompilację TypeScript i lokalne cdk synth --no-lookups dla aktualnego zakresu frontendu. Wynik zawiera AWS::S3::Bucket, AWS::S3::BucketPolicy, AWS::CloudFront::OriginAccessControl oraz AWS::CloudFront::Distribution. Sprawdzono blokadę publicznego dostępu, Deny bez HTTPS i uprawnienie GetObject tylko dla wskazanej dystrybucji.
 
-- [ ] Podłączyć numervia.net: wykorzystać istniejącą strefę, certyfikat ACM w us-east-1 z walidacją DNS, alternate domain name i certyfikat CloudFront, Alias A/AAAA oraz origin CORS https://numervia.net. Osobny moduł i testy; plan w docs/CUSTOM_DOMAIN.md. Certyfikat i rekordy aplikacji nie są jeszcze utworzone.
+- [x] Przygotować lokalnie obsługę numervia.net: import istniejącej strefy i certyfikatu ACM w us-east-1 (Issued, walidacja DNS potwierdzona w konsoli), domena i certyfikat CloudFront, Alias A/AAAA, origin CORS i FrontendUrl https://numervia.net. Osobne moduły frontend-domain, frontend-domain-config i frontend-dns; ustawienia w ignorowanym .env.local. Kompilacja i test infrastruktury poprawne; synth --no-lookups oraz kontrola szablonu potwierdzają domenę, certyfikat, aliasy, CORS i output. Rekordy A/AAAA oraz konfiguracja CloudFront pozostają niewdrożone; istniejący rekord walidacji ACM pozostaje w DNS.
 
 - [x] Przejrzeć zgłoszenia zależności i wykonać npm audit fix bez --force w frontend oraz infra. Użytkownik potwierdził npm audit: 0 podatności w obu katalogach, frontend lint/86 testów/build oraz CDK kompilację/test/synth poprawne po aktualizacji. Jest to wynik audytu na moment sprawdzenia, nie gwarancja braku wszystkich podatności.
 

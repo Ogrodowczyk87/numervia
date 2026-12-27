@@ -4,10 +4,18 @@ import type * as lambda from "aws-cdk-lib/aws-lambda";
 import * as scheduler from "aws-cdk-lib/aws-scheduler";
 import type { Construct } from "constructs";
 
+export interface RefreshSchedule {
+  name: string;
+  groupName: string;
+  arn: string;
+  roleArn: string;
+}
+
 export function createRefreshSchedules(
   scope: Construct,
   workers: Record<string, lambda.Function>
-): void {
+): RefreshSchedule[] {
+  const schedules: RefreshSchedule[] = [];
   const enabled = new CfnParameter(scope, "EnableContentRefresh", {
     type: "String",
     default: "false",
@@ -37,7 +45,7 @@ export function createRefreshSchedules(
       }
     });
 
-    new scheduler.CfnSchedule(scope, `${name}Schedule`, {
+    const schedule = new scheduler.CfnSchedule(scope, `${name}Schedule`, {
       groupName: group.ref,
       flexibleTimeWindow: { mode: "OFF" },
       scheduleExpression: "cron(0 0,6,12,18 * * ? *)",
@@ -53,5 +61,12 @@ export function createRefreshSchedules(
         }
       }
     });
+    schedules.push({
+      name: schedule.ref,
+      groupName: group.ref,
+      arn: schedule.attrArn,
+      roleArn: role.roleArn
+    });
   }
+  return schedules;
 }

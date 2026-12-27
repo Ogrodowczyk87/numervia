@@ -44,13 +44,16 @@ test('refresh infrastructure limits access and starts with disabled schedules', 
     assert.equal(JSON.parse(p.Target.Input).time, '<aws.scheduler.scheduled-time>');
     assert.equal(p.State['Fn::If'][2], 'DISABLED');
   }
-  const configs = entries.filter(([, r]) => r.Type === 'AWS::Lambda::EventInvokeConfig');
+  const configs = entries.filter(([, r]) => r.Type === 'AWS::Lambda::EventInvokeConfig'
+    && workers.some(([id]) => r.Properties.FunctionName.Ref === id));
   assert.equal(configs.length, 2);
   for (const [, r] of configs) {
     assert.equal(r.Properties.MaximumRetryAttempts, 0);
     assert.equal(r.Properties.MaximumEventAgeInSeconds, 300);
   }
   const api = entries.find(([, r]) => r.Type === 'AWS::Lambda::Function' && r.Properties.Handler === 'app.handler.handler')[1];
+  assert.equal(api.Properties.Environment.Variables.ALLOWED_ORIGINS, 'https://numervia.net');
+  assert.equal(template.Outputs.FrontendUrl.Value, 'https://numervia.net');
   assert.ok(!JSON.stringify(api.Properties.Environment).includes('_PARAMETER'));
   const role = api.Properties.Role['Fn::GetAtt'][0];
   const apiPolicies = entries.filter(([, r]) => r.Type === 'AWS::IAM::Policy' && r.Properties.Roles.some(value => value.Ref === role));

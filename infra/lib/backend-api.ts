@@ -3,6 +3,7 @@ import * as lambda from "aws-cdk-lib/aws-lambda";
 import * as logs from "aws-cdk-lib/aws-logs";
 import type { Construct } from "constructs";
 import * as path from "node:path";
+import { createLambdaRole } from "./lambda-role";
 
 export function createBackendApi(
   scope: Construct,
@@ -12,6 +13,8 @@ export function createBackendApi(
     retention: logs.RetentionDays.ONE_WEEK,
     removalPolicy: RemovalPolicy.RETAIN
   });
+
+  const role = createLambdaRole(scope, "BackendApiRole", logGroup);
 
   return new lambda.Function(scope, "BackendApi", {
     runtime: lambda.Runtime.PYTHON_3_14,
@@ -27,6 +30,7 @@ export function createBackendApi(
     reservedConcurrentExecutions: 2,
 
     logGroup,
+    role,
 
     environment: {
       ALLOWED_ORIGINS: allowedOrigin

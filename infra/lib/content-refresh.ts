@@ -6,9 +6,13 @@ import type * as s3 from "aws-cdk-lib/aws-s3";
 import type { Construct } from "constructs";
 import * as path from "node:path";
 import { NEWS_STATE_KEY, VIDEOS_STATE_KEY } from "./content-state-access";
-import { createRefreshSchedules } from "./refresh-schedules";
+import { createRefreshSchedules, type RefreshSchedule } from "./refresh-schedules";
+import { createLambdaRole } from "./lambda-role";
 
-export function createContentRefresh(scope: Construct, bucket: s3.IBucket): void {
+export function createContentRefresh(scope: Construct, bucket: s3.IBucket): {
+  workers: lambda.Function[];
+  schedules: RefreshSchedule[];
+} {
   const workers: Record<string, lambda.Function> = {};
   const definitions: Array<{
     name: string;
@@ -40,6 +44,12 @@ export function createContentRefresh(scope: Construct, bucket: s3.IBucket): void
 
   for (const definition of definitions) {
     const parameters = definition.parameters;
+    const logGroup = new logs.LogGroup(scope, `${definition.name}Logs`, {
+      retention: logs.RetentionDays.ONE_WEEK,
+      removalPolicy: RemovalPolicy.RETAIN
+    });
+    const role = createLambdaRole(scope, `${definition.name}Role`, logGroup);
+
     const worker = new lambda.Function(scope, definition.name, {
       runtime: lambda.Runtime.PYTHON_3_14,
       architecture: lambda.Architecture.X86_64,
@@ -50,10 +60,8 @@ export function createContentRefresh(scope: Construct, bucket: s3.IBucket): void
       memorySize: 512,
       timeout: Duration.seconds(150),
       reservedConcurrentExecutions: 1,
-      logGroup: new logs.LogGroup(scope, `${definition.name}Logs`, {
-        retention: logs.RetentionDays.ONE_WEEK,
-        removalPolicy: RemovalPolicy.RETAIN
-      }),
+      logGroup,
+      role,
       environment: {
         CONTENT_STATE_BACKEND: "s3",
         CONTENT_STATE_BUCKET: bucket.bucketName,
@@ -84,5 +92,6 @@ export function createContentRefresh(scope: Construct, bucket: s3.IBucket): void
     workers[definition.name] = worker;
   }
 
-  createRefreshSchedules(scope, workers);
+  const schedules = createRefreshSchedules(scope, workers);
+  return { workers: Object.values(workers), schedules };
 }

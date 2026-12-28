@@ -11,6 +11,12 @@
 - [ ] Podać prywatny adres BudgetAlertEmail przy wdrożeniu, poza repozytorium i publicznymi logami; potwierdzić obie subskrypcje SNS e-mail. Istniejący budżet całego konta na 20 USD pozostaje bez zmian.
 - [ ] Przeprowadzić uzgodniony test wyłączenia na wdrożonej próbnej aplikacji i sprawdzić odzyskiwanie po awarii. Test wyłączy aplikację i wymaga osobnego polecenia.
 
+## Dodatkowe zatrzymanie przy ruchu API
+
+Trzy alarmy CloudWatch obserwują BackendApi: co najmniej 120 żądań w okresie 60 s, 1000 w 3600 s lub 5000 w 86400 s. Publikują do tego samego tematu wyłączającego. Rola funkcji wyłączającej nie otrzymuje nowych uprawnień; polityka SNS dopuszcza tylko wskazane alarmy i własne konto. Powrót alarmu do OK nie wznawia zasobów. Przywracanie wymaga kontroli stanu alarmów, ponieważ akcje następują przy zmianie stanu. Szczegóły i granice: [API_TRAFFIC_GUARD.md](API_TRAFFIC_GUARD.md).
+
+Ta warstwa nie czeka na Billing, ale nadal ma opóźnienia. Nie wykrywa ruchu pobierającego wyłącznie frontend CloudFront i nie gwarantuje maksymalnej wysokości rachunku. Przygotowana lokalnie, niewdrożona. Nominalnie trzy alarmy kosztują łącznie 0,30 USD/miesiąc w Ireland, bez odejmowania bezpłatnej puli, plus użycie istniejącego SNS/Lambdy.
+
 ## Co mierzy budżet
 
 Filtr to TagKeyValue user:Project$Numervia. Obejmuje koszty przypisane przez Billing do zasobów z tym tagiem, także zasobów zabezpieczenia, jeśli dana pozycja obsługuje alokację tagami. Kredyty i zwroty nie pomniejszają mierzonego kosztu; podatek nie jest wliczany. Kwoty są w USD, miesiąc kalendarzowy.

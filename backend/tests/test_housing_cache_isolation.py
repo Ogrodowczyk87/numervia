@@ -5,12 +5,12 @@ def test_housing_cache_isolation(news_client, saved_news, news_article):
     save = saved_news[2]
     save(articles=[NewsArticle(**news_article)])
     save(
-        "currents:housing",
+        "govuk:housing",
         [
             NewsArticle(
                 **{
                     **news_article,
-                    "provider": "currents",
+                    "provider": "govuk",
                     "title": "Mortgage rates",
                     "url": "https://example.com/housing",
                 }

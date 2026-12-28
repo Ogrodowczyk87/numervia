@@ -4,7 +4,7 @@ Numervia is a personal finance web application for exploring financial decisions
 
 Its first working module, **Mortgage Lab**, compares mortgage repayments with and without regular monthly overpayments. The project is also a hands-on learning journey through Python, React, TypeScript, Docker, and AWS infrastructure as code.
 
-**Status:** the application runs locally. AWS infrastructure is defined and validated with CDK, but has not been deployed. Shared S3 content storage and scheduled refreshes are still in progress.
+**Status:** the application runs locally. AWS infrastructure is defined and validated with CDK, but has not been deployed. Shared S3 content storage, disabled-by-default refresh schedules, and API traffic shutdown alarms are prepared locally. Deployment is paused pending a decision on hosting costs and risk; the shutdown controls do not guarantee a hard spending cap.
 
 ## Features
 
@@ -13,9 +13,11 @@ Its first working module, **Mortgage Lab**, compares mortgage repayments with an
 - Outstanding-balance charts and a paginated repayment schedule.
 - Input validation, loading states, and API error handling.
 - Responsive layouts, keyboard navigation, and light and dark themes.
-- Saved financial and property news with timestamps, publisher links, and image fallbacks.
+- Saved UK government economy and housing updates from GOV.UK Atom feeds, with timestamps, source links, and Open Government Licence attribution.
 - Video sections backed by saved metadata, with freshness and expiry handling.
 - Clearly labelled synthetic demos for development without provider API keys.
+
+GOV.UK headlines, links, and feed publication/update dates are cached for up to 24 hours; article text and image files are not stored. Optional official lead-image URLs are cached after bounded Content API lookups; missing images retain a placeholder. See [image handling](docs/NEWS_IMAGES.md). Currents is disabled because its Free plan does not permit shared caching. Marketaux remains disabled pending written clarification. See [news source policy](docs/NEWS_SOURCES.md).
 
 News and video endpoints only read saved data. Visiting or refreshing the site does not trigger news-provider requests or YouTube searches. Third-party widgets, publisher images, and video embeds may make their own browser requests.
 

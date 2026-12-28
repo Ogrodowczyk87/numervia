@@ -27,7 +27,8 @@ def test_refresh_handlers(monkeypatch, kind, case):
     credential = Mock(return_value="example-provider-value")
     if case == "credential":
         credential.side_effect = RuntimeError("private-error-detail")
-    monkeypatch.setattr(module, "read_provider_credential", credential)
+    if kind == "videos":
+        monkeypatch.setattr(module, "read_provider_credential", credential)
     client = Mock()
     monkeypatch.setattr(module, "get_s3_client", client)
     fetch = AsyncMock(return_value=[])
@@ -37,14 +38,14 @@ def test_refresh_handlers(monkeypatch, kind, case):
         if case == "job":
             raise RuntimeError("private-error-detail")
         if kind == "news":
-            await fetcher("marketaux", "overview")
+            await fetcher("govuk", "overview")
         else:
             await fetcher("Finance")
         return {"status": "completed", "results": []}
 
     monkeypatch.setattr(module, "run_news_job" if kind == "news" else "run_video_job", run)
     event = {"time": "2026-12-25T06:00:00Z"}
-    if case in {"configuration", "credential", "job"}:
+    if case in {"configuration", "job"} or case == "credential" and kind == "videos":
         with pytest.raises(RuntimeError) as caught:
             module.handler(event, None)
         assert "private-error-detail" not in "".join(traceback.format_exception(caught.value))
@@ -57,4 +58,8 @@ def test_refresh_handlers(monkeypatch, kind, case):
             client.assert_not_called()
         else:
             fetch.assert_awaited_once()
-            assert "example-provider-value" in fetch.call_args.args
+            if kind == "videos":
+                assert "example-provider-value" in fetch.call_args.args
+            else:
+                credential.assert_not_called()
+                fetch.assert_awaited_once_with("govuk", "overview")

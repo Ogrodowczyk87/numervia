@@ -16,9 +16,9 @@ def test_failed_preview_preserves_reservation_and_does_not_activate(tmp_path):
         asyncio.run(prepare_preview(
             allow_live=True, confirm_quota_ready=True,
             path=path, marker=marker,
-            tokens={"marketaux": "test-token"}, fetcher=fetcher,
+            fetcher=fetcher,
         ))
 
-    assert len(FileNewsStore(path).read().providers["marketaux"].attempts) == 1
+    assert len(FileNewsStore(path).read().providers["govuk"].attempts) == 2
     assert not marker.exists()
-    fetcher.assert_awaited_once()
+    assert fetcher.await_count == 2

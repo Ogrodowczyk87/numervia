@@ -1,6 +1,6 @@
 def test_news_api_does_not_expose_private_state(news_client, saved_news):
     store, _, save = saved_news
-    save()
+    save("govuk:overview")
 
     def configure(state):
         state.mode = "live"

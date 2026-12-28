@@ -16,12 +16,19 @@ export default function NewsCard({ article, compact = false, demo = false }: { a
       {!demo && <NewsImage src={article.image_url} compact={compact} />}
       <p className={`break-words text-xs font-medium text-soft ${compact ? "line-clamp-1" : ""}`}>
         {article.source} · {publicationDate(article.published_at)}
-        {!demo && article.provider && ` · via ${article.provider === "currents" ? "Currents" : "Marketaux"}`}
+        {!demo && article.provider && ` · via ${{ currents: "Currents", marketaux: "Marketaux", govuk: "GOV.UK" }[article.provider]}`}
       </p>
       {!demo && article.provider === "currents" && (
         <a href="https://currentsapi.services/" target="_blank" rel="noopener noreferrer"
           className="mt-2 text-xs text-brand hover:underline focus-visible:outline-2 focus-visible:outline-brand">
           Powered by Currents News API<span className="sr-only"> (opens in a new tab)</span>
+        </a>
+      )}
+      {!demo && article.provider === "govuk" && (
+        <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/" target="_blank" rel="noopener noreferrer"
+          className="mt-2 text-xs text-brand hover:underline focus-visible:outline-2 focus-visible:outline-brand">
+          Contains public sector information licensed under the Open Government Licence v3.0
+          <span className="sr-only"> (opens in a new tab)</span>
         </a>
       )}
       <h3 className={`mt-3 break-words text-lg font-semibold leading-snug ${compact ? "line-clamp-3" : ""}`}>

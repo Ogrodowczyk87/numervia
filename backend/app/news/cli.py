@@ -3,12 +3,13 @@
 import argparse
 import asyncio
 import json
-import os
 from datetime import UTC, datetime
 from pathlib import Path
 
 from app.news.demo import demo_articles, populate_demo
-from app.news.refresh import FEEDS, fetch_live, read_feed, refresh_feed, slot_at
+from app.news.govuk_images import enrich_images
+from app.news.policy import LIVE_FEEDS, clear_unapproved_snapshots
+from app.news.refresh import fetch_live, read_feed, refresh_feed, slot_at
 from app.news.state import NewsState
 from app.news.store import FileNewsStore
 
@@ -27,6 +28,9 @@ async def run(args: argparse.Namespace) -> None:
         populate_demo(state, now)
         store.initialize(state)
         print("Demo state created; no provider requests were made.")
+    elif args.command == "purge-disabled":
+        store.update(clear_unapproved_snapshots)
+        print("Disabled provider snapshots removed; budget history preserved.")
     elif args.command == "init-live":
         if not args.confirm_quota_ready or args.path == DEFAULT_PATH:
             raise ValueError("Use a separate --path and --confirm-quota-ready")
@@ -38,28 +42,18 @@ async def run(args: argparse.Namespace) -> None:
         if args.command == "refresh-live":
             if not args.allow_live:
                 raise ValueError("Live requests require --allow-live")
-            # Validate credentials before reserving units. Never print them.
-            tokens = {
-                p: os.environ.get(k, "").strip()
-                for p, k in (
-                    ("marketaux", "MARKETAUX_API_TOKEN"),
-                    ("currents", "CURRENTS_API_KEY"),
-                )
-            }
-
             async def fetch(provider, feed):
-                return await fetch_live(provider, feed, tokens[provider])
+                articles = await fetch_live(provider, feed)
+                return await enrich_images(store, articles, feed)
 
-            keys = [key for key in FEEDS if tokens[key.split(":")[0]]]
-            if not keys:
-                raise ValueError("No provider credentials in environment")
+            keys = list(LIVE_FEEDS)
             mode = "live"
         else:
 
             async def fetch(provider, feed):
                 return demo_articles(provider, feed, datetime.now(UTC))
 
-            keys, mode = list(FEEDS), "demo"
+            keys, mode = list(LIVE_FEEDS), "demo"
         # Only the current schedule window; no catch-up requests.
         scheduled = slot_at(now)
         state = store.read()
@@ -99,6 +93,7 @@ def main() -> None:
     commands.add_parser("init-demo")
     commands.add_parser("preview-demo", help="Prepare synthetic UI preview without HTTP")
     commands.add_parser("refresh-demo")
+    commands.add_parser("purge-disabled", help="Remove disabled provider content without resetting budgets")
     live_init = commands.add_parser("init-live")
     live_init.add_argument("--confirm-quota-ready", action="store_true")
     live_refresh = commands.add_parser("refresh-live")

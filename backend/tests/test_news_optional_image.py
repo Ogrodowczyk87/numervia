@@ -1,8 +1,6 @@
-import asyncio
-
 import pytest
 
-from app.news.refresh import fetch_live
+from app.news.providers import parse_articles
 
 
 @pytest.mark.parametrize("image", [None, "", "missing"])
@@ -12,5 +10,5 @@ def test_news_optional_image(news_provider, news_article, provider_response, ima
     else:
         news_article["image_url"] = image
     news_provider.return_value = provider_response({"data": [news_article]})
-    result = asyncio.run(fetch_live("marketaux", "overview", "test-token"))
+    result = parse_articles("marketaux", {"data": [news_article]})
     assert result[0].image_url is None

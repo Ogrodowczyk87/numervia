@@ -4,7 +4,7 @@ Kod i szablon CDK są przygotowane lokalnie; stos aplikacji nie został wdrożon
 Utworzono osobno parametr YouTube w SSM (Standard, SecureString, eu-west-1).
 Nie uruchomiono zadań odświeżania w AWS ani pobierania filmów. Lokalny podgląd
 newsów powstał wcześniej przez osobno wywołane CLI; nie jest publikacją produkcyjną.
-Produkcja newsów pozostaje wyłączona do wyjaśnienia warunków dostawców.
+Źródłem newsów jest obecnie GOV.UK, bez kluczy API; Currents jest wyłączony, Marketaux wstrzymany. Zasady cache: [NEWS_SOURCES.md](NEWS_SOURCES.md). Harmonogramy produkcyjne nadal są wyłączone.
 
 ## Przepływ działania
 
@@ -12,7 +12,7 @@ Produkcja newsów pozostaje wyłączona do wyjaśnienia warunków dostawców.
    i 18:00 UTC. Przekazuje pierwotny czas terminu w polu `time`.
 2. Handler odrzuca zdarzenie poza terminem lub starsze niż pięć minut,
    zanim otworzy klientów AWS. Nie uruchamia HTTP API aplikacji.
-3. Odczytuje potrzebne klucze przez SSM `GetParameter(WithDecryption=True)`.
+3. Tylko handler filmów odczytuje klucz YouTube przez SSM `GetParameter(WithDecryption=True)`.
    Akceptuje wyłącznie `SecureString`. Wartości nie trafiają do odpowiedzi
    ani komunikatów błędów. Klient SDK jest współdzielony, wartości kluczy
    są odczytywane ponownie przy każdym uruchomieniu.
@@ -44,13 +44,11 @@ Konfiguracja zakłada standardowe parametry SSM w eu-west-1 typu
 
 | Nazwa parametru | Zadanie / status |
 | --- | --- |
-| `/numervia/providers/marketaux` | Newsy — przygotowanie odłożone |
-| `/numervia/providers/currents` | Newsy — przygotowanie odłożone |
 | `/numervia/providers/youtube` | Filmy — utworzony przez użytkownika |
 
 CDK przechowuje wyłącznie te nazwy. Nie tworzy wartości sekretów i nie odczytuje
 ich podczas synth. Nie przekazuj wartości w komendach terminala, Git ani `VITE_*`.
-Każda rola ma `ssm:GetParameter` tylko do swoich parametrów i `s3:GetObject` oraz
+Rola newsów nie ma dostępu do SSM. Rola filmów ma `ssm:GetParameter` wyłącznie do parametru YouTube. Obie mają `s3:GetObject` oraz
 `s3:PutObject` tylko do własnego pliku stanu. Publiczne API nie otrzymuje dostępu
 SSM ani zapisu S3. Nie ma uprawnień do listowania lub usuwania danych.
 

@@ -1,5 +1,32 @@
 # Numervia — plan pierwszego wdrożenia na AWS
 
+## Decyzja o publikacji
+
+- [x] Wstrzymać deploy na czas decyzji użytkownika o architekturze i akceptowanym ryzyku kosztów. Commit i push zapisują pracę, nie uruchamiają wdrożenia.
+- [x] Potwierdzić lokalny wynik przebudowania paczki: trzy handlery importują się, health HTTP 200, lambda-next gotowe. Kontrole: 463 testy backendu, 87 frontendu, 11 infrastruktury TypeScript i 10 infrastruktury Python; lint, build i synth poprawne.
+- [x] Odnotować potwierdzenie użytkownika, że limit Concurrent executions w Ireland wzrósł do 1000. Przed przyszłym deployem ponownie odczytać aktualny limit; ustawienia funkcji pozostają 2/1/1/1.
+- [ ] Przed wznowieniem publikacji zdecydować o zabezpieczeniu kosztów ruchu CloudFront. Własny CostShutdown i alarmy API nie zapewniają twardego maksymalnego rachunku; klasyczne konto nie ma potwierdzonej dostępności nowego Spend Limit.
+
+## Zmiana źródła newsów — zakres bieżącego zadania
+
+- [x] Wyłączyć Currents Free z powodu niedozwolonego wspólnego cache; blokować stare karty i nowe wywołania.
+- [x] Wstrzymać Marketaux do pisemnego potwierdzenia, bez resetowania historii prób.
+- [x] Zastąpić źródło feedami GOV.UK HM Treasury i mieszkalnictwa: cache nagłówków, dat i linków, bez zdjęć, z atrybucją OGL.
+- [x] Podłączyć opcjonalne zdjęcia prowadzące z GOV.UK Content API, bez Pexels: do 3 odczytów metadanych na sekcję, z trwałymi rezerwacjami i wspólnym limitem 40/24 h. Wpisy bez zdjęcia zachowują placeholder; szczegóły: [NEWS_IMAGES.md](NEWS_IMAGES.md).
+- [x] Zachować ETag, S3, trwałe rezerwacje i harmonogram 6 h; usunąć dostęp news-workera do SSM. Sprawdzić testy parsera, migracji i zablokowanych źródeł.
+- [x] Przebudować i zweryfikować paczkę Lambda po zmianie źródła newsów i obsługi zdjęć GOV.UK.
+- [ ] Przygotować stan produkcyjny S3. Harmonogramy pozostają wyłączone do zatwierdzonego wdrożenia.
+- [ ] Opcjonalnie przywrócić Marketaux dopiero po potwierdzeniu warunków. Brak odpowiedzi nie blokuje GOV.UK.
+
+Szczegóły: [NEWS_SOURCES.md](NEWS_SOURCES.md).
+
+## Ochrona przed nadmiernym ruchem API
+
+- [x] Przygotować trzy alarmy UrlRequestCount dla BackendApi: 120/min, 1000/h, 5000/dobę według okresów CloudWatch. Podłączyć istniejące zatrzymanie Numervii, bez automatycznego wznowienia. Testy lokalne poprawne; bez wdrożenia.
+- [x] Wyjaśnić ograniczenia: opóźnienia reakcji, dalsze koszty przechowywania/DNS i ruch CloudFront bez wywołań API. Dokumentacja: [API_TRAFFIC_GUARD.md](API_TRAFFIC_GUARD.md).
+- [ ] Przed publikacją rozstrzygnąć zabezpieczenie transferu/ruchu frontendu CloudFront; alarmy API nie obejmują pobierania samych plików.
+- [ ] Po osobnym poleceniu wdrożyć i zweryfikować metryki, dostarczenie powiadomień, kontrolowane wyłączenie oraz przywracanie. Do tego czasu ochrona pozostaje nieaktywna.
+
 ## Główne etapy do odhaczenia
 
 Ukończono lokalnie 5 z 8 głównych etapów: punkty 1, 2, 3, 5 i 6 w uzgodnionym zakresie lokalnym. Pozostają punkty 4, 7 i 8. Punkt 4 jest częściowo wykonany; produkcyjne newsy pozostają wyłączone. Certyfikat ACM dla numervia.net w us-east-1 ma status Issued; konfiguracja CloudFront, Alias A/AAAA, CORS i FrontendUrl jest przygotowana oraz sprawdzona lokalnie. Pozostaje finalny przegląd infrastruktury, uprawnień i kosztów przed wdrożeniem. Kontrolę publicznej wersji po wdrożeniu wykonujemy osobno; lokalne QA jej nie zastępuje. Odhaczenie oznacza przygotowanie i sprawdzenie lokalne, nie uruchomienie zasobów AWS. Szczegółowa lista znajduje się poniżej.
@@ -7,16 +34,20 @@ Ukończono lokalnie 5 z 8 głównych etapów: punkty 1, 2, 3, 5 i 6 w uzgodniony
 - [x] **1. Dokończyć aktualizowanie stanu w S3.** Gotowe lokalnie: odczyt z ETag, zapis warunkowy, rezerwacje prób, obsługa konfliktów oraz jawna inicjalizacja bez nadpisywania istniejącego stanu. Sprawdzone testami na atrapach; pełny backend: 372 testy i Ruff poprawne. Bez wdrożenia AWS.
 - [x] **2. Dodać zadania odświeżające i harmonogramy — GOTOWE LOKALNIE.** Handlery newsów i filmów, odczyt SecureString z SSM, ograniczone role, dwie Lambdy i harmonogramy co 6 h UTC z kontrolą czasu oraz ponowień. Harmonogramy domyślnie wyłączone; bez zasobów AWS i wywołań live. Backend: 411 testów i Ruff; kompilacja, test infrastruktury i synth poprawne. Instrukcja: docs/CONTENT_REFRESH.md. Utworzenie sekretów i stanu live oraz włączenie zadań pozostają częścią przygotowania i wdrożenia.
 - [x] **3. Sprawdzić endpoint filmów w trybie S3 — GOTOWE LOKALNIE.** Dwa przypadki poprawnego odczytu (komplet i część kategorii), siedem przypadków błędów stanu/S3 oraz sześć błędów konfiguracji. Potwierdzono odpowiedzi 200/503, brak lokalnego fallbacku, zapisu S3 i wywołań YouTube. Pełny backend: 426 testów i Ruff poprawne; testy na atrapach, bez AWS.
-- [ ] **4. Przygotować dane produkcyjne.** Zainicjalizować stan live i licznik YouTube po sprawdzeniu dostępnego limitu, potwierdzić warunki publikowania newsów, przygotować klucze dostawców jako parametry SSM SecureString i wyłączyć domyślne demo. Wartości sekretów pozostają poza repozytorium.
+- [ ] **4. Przygotować dane produkcyjne.** Zainicjalizować stan live i licznik YouTube po sprawdzeniu dostępnego limitu, potwierdzić warunki publikowania newsów, przygotować klucz YouTube jako parametr SSM SecureString; GOV.UK nie wymaga klucza i wyłączyć domyślne demo. Wartości sekretów pozostają poza repozytorium.
 - [x] W ramach punktu 4 potwierdzić limit Search Queries YouTube: 100/dzień, bieżące wykorzystanie 0; użytkownik potwierdził brak innych wywołań projektu w ostatnich 24 godzinach. Utworzyć i zweryfikować lokalny stan videos-live.json: tryb live, budżet 80, potwierdzony limit, zero prób. Nie pobrano filmów; lokalny plik pozostaje poza Gitem. Stan produkcyjny w S3 nie został utworzony.
 - [x] W ramach punktu 4 utworzyć w eu-west-1 parametr /numervia/providers/youtube jako Standard SecureString z alias/aws/ssm. Potwierdzono komunikatem konsoli; wartość pozostaje poza kodem, dokumentacją i Git. Nie uruchomiono Lambdy ani odświeżania.
-- [ ] W ramach punktu 4 wyjaśnić warunki publicznego cache newsów na planach Free: Currents nie obejmuje domyślnie tymczasowego cache, a ogólne warunki Marketaux nie potwierdzają planowanego zakresu. Uzyskać potwierdzenie od dostawców przed włączeniem produkcyjnych newsów. Źródła: [Currents](https://currentsapi.services/en/product/price), [Marketaux](https://www.marketaux.com/tos).
+- [x] W ramach punktu 4 podjąć decyzję o źródłach: GOV.UK dopuszcza feedy/cache (szczegóły powyżej). Historyczny problem planów Free: Currents nie obejmuje domyślnie tymczasowego cache, a ogólne warunki Marketaux nie potwierdzają planowanego zakresu. Nie włączać Currents; Marketaux wymaga osobnego potwierdzenia przed ewentualnym powrotem. Źródła: [Currents](https://currentsapi.services/en/product/price), [Marketaux](https://www.marketaux.com/tos).
 - [x] **5. Przebudować paczkę Lambda — GOTOWE LOKALNIE.** build_lambda.py instaluje zależności, kopiuje śledzone pliki Pythona i uruchamia verify_lambda.py bez sieci; dopiero po sprawdzeniu zastępuje backend/build/lambda-next. Trzy handlery importują się, health zwraca 200. CDK wskazuje nową paczkę; Ruff, test infrastruktury, kompilacja i synth poprawne. Instrukcja: docs/DEPLOYMENT.md. Bez wdrożenia i automatycznego deploy po pushu.
 - [x] **6. Zamknąć kontrolę jakości — GOTOWE LOKALNIE W UZGODNIONYM ZAKRESIE.** ESLint bez wyłączeń reguł, 86 testów frontendu, TypeScript i build poprawne. Usunięto nieużywane importy; poprawiono stan newsów i podział motywu. Użytkownik potwierdził działanie strony, tła oraz widoku mobilnego. npm audit: 0 zgłoszonych podatności we frontendzie i infra po aktualizacjach bez --force; kompilacja CDK, test infrastruktury i synth poprawne. Dalsze dopracowanie tła odłożone; pomiar wydajności obrazów, konkretny model telefonu i ponowna kontrola widgetów/ResizeObserver nie zostały osobno udokumentowane — sprawdzić przy kontroli publicznej wersji. Informacja jsdom dotyczy wydajności testów; znane ostrzeżenie backendu Starlette/httpx pozostaje osobnym punktem.
-- [ ] **7. Przejrzeć finalną infrastrukturę i koszty.** Obsługa numervia.net przygotowana lokalnie: istniejący certyfikat ACM, CloudFront, Alias A/AAAA, CORS i FrontendUrl; kompilacja, test infrastruktury i synth poprawne. Pozostaje finalny przegląd uprawnień, sekretów, Billing, wyceny i alarmu budżetowego. Plan: docs/CUSTOM_DOMAIN.md.
+- [ ] **7. Przejrzeć finalną infrastrukturę i koszty.** Obsługa numervia.net przygotowana lokalnie: istniejący certyfikat ACM, CloudFront, Alias A/AAAA, CORS i FrontendUrl; kompilacja, test infrastruktury i synth poprawne. Wycena obecnego stacka z bootstrapem i ochroną kosztów została przeliczona: przy 1000 wizyt około 1,01 USD bez odświeżeń lub 1,09 USD z oboma zadaniami, przed podatkiem i bez dostępnych pul. Cel użytkownika: około £3 miesięcznie poza rejestracją domeny. Zaakceptowane progi to ostrzeżenie 5 USD i próba zatrzymania przy 10 USD; pozostaje potwierdzenie zakresu alarmu konta i aktywacja ochrony po wdrożeniu. Plan: docs/CUSTOM_DOMAIN.md.
 - [x] W ramach punktu 7 ograniczyć logowanie trzech Lambd do własnych grup oraz przygotować lokalny budżet Project=Numervia: ostrzeżenie po 5 USD, próba wyłączenia po 10 USD (trzy Lambdy, dwa harmonogramy, CloudFront); odrębna funkcja, SNS, ograniczone IAM, ponowienia i kolejka błędów. Testy infrastruktury i funkcji na atrapach poprawne. To nie gwarantuje limitu 20 USD; szczegóły docs/COST_GUARD.md.
 - [ ] W ramach punktu 7 aktywować tag kosztowy Project w Billing, potwierdzić subskrypcje e-mail, widoczność kosztów oraz po zatwierdzonym wdrożeniu przetestować wyłączenie i ręczne przywracanie. Nie oznaczać zabezpieczenia jako aktywnego przed tym sprawdzeniem.
-- [ ] **8. Zatwierdzić i wykonać pierwsze wdrożenie.** Po ukończeniu przygotowań uzyskać wyraźne polecenie wykonania bootstrap i deploy, opublikować frontend z właściwym adresem API oraz sprawdzić publiczną stronę. Harmonogramy włączyć dopiero po przygotowaniu stanu live, sekretów i aktualnej paczki Lambda oraz potwierdzeniu limitów i warunków dostawców.
+- [x] W ramach punktu 7 przeliczyć koszty aktualnej infrastruktury przy małym ruchu, z DNS, czterema Lambdami, CloudFront Function, SNS/SQS i artefaktami bootstrap. Wynik i założenia: docs/COSTS.md. To model, nie maksymalny rachunek.
+- [x] Zachować zaakceptowane przez użytkownika progi ochrony 5/10 USD. Opóźnienia Billing i opłaty poza filtrem oznaczają brak gwarantowanego twardego limitu.
+- [x] Sprawdzić logowanie AWS CLI profilem numervia i wykonać bootstrap w eu-west-1; sukces potwierdzony przez użytkownika. Domyślna rola wykonawcza CloudFormation ma AdministratorAccess; role Lambd aplikacji pozostają ograniczone. Nie wdrożono stacka aplikacji.
+- [x] Użytkownik potwierdził wzrost Concurrent executions do 1000 w Ireland; przed przyszłym deployem zweryfikować odczytem AWS. Rezerwacje funkcji pozostają łącznie 5.
+- [ ] **8. Zatwierdzić i wykonać pierwsze wdrożenie.** Po ukończeniu przygotowań uzyskać wyraźne polecenie deploy (bootstrap już ukończono), opublikować frontend z właściwym adresem API oraz sprawdzić publiczną stronę. Harmonogramy włączyć dopiero po przygotowaniu stanu live, sekretów i aktualnej paczki Lambda oraz potwierdzeniu limitów i warunków dostawców.
 
 ## Zasady korzystania z planu
 
@@ -27,7 +58,7 @@ Ukończono lokalnie 5 z 8 głównych etapów: punkty 1, 2, 3, 5 i 6 w uzgodniony
 - Realizować tylko uzgodnione zadanie. Kod aplikacji użytkownik edytuje sam z pomocą asystenta, chyba że wyraźnie zleci zmianę.
 - Tworzenie zasobów AWS, wdrożenie, zmiany uprawnień, usuwanie zasobów, commit i push wymagają wyraźnego polecenia.
 - Chronić sekrety; nie korzystać z płatnych zewnętrznych API.
-- Stos aplikacji nie ma bootstrap ani deploy; osobno utworzono parametr YouTube w SSM, zarejestrowano numervia.net z publiczną strefą DNS oraz wydano certyfikat ACM po dodaniu rekordu walidacji DNS. Harmonogramy są domyślnie wyłączone; brak odpowiedzi dostawców nie wstrzymuje lokalnego QA, ale produkcyjne newsy pozostają wyłączone.
+- Bootstrap CDK w Ireland ukończony; stack aplikacji nadal niewdrożony; osobno utworzono parametr YouTube w SSM, zarejestrowano numervia.net z publiczną strefą DNS oraz wydano certyfikat ACM po dodaniu rekordu walidacji DNS. Harmonogramy są domyślnie wyłączone; brak odpowiedzi dostawców nie wstrzymuje lokalnego QA, ale produkcyjne newsy pozostają wyłączone.
 
 ### 1. Sprawdzenie obecnej aplikacji — GOTOWE (14 listopada 2026)
 
@@ -203,7 +234,7 @@ Ukończono lokalnie 5 z 8 głównych etapów: punkty 1, 2, 3, 5 i 6 w uzgodniony
 
 - [ ] Pokazać użytkownikowi zasoby, uprawnienia, szacunek kosztów i dokładne komendy.
 
-- [ ] Uwzględnić dodatkowe zasoby CDK bootstrap.
+- [x] Uwzględnić zasoby CDK bootstrap w aktualnej wycenie: S3 artefaktów w założonym storage, puste ECR bez obrazów; kontrola przyrostu assetów pozostaje otwarta.
 
 - [ ] Uzyskać wyraźne polecenie wykonania wdrożenia.
 
@@ -211,7 +242,8 @@ Ukończono lokalnie 5 z 8 głównych etapów: punkty 1, 2, 3, 5 i 6 w uzgodniony
 
 - [ ] Przy publikacji ustawić metadane Cache-Control obiektów S3: index.html = no-cache, pliki assets z nazwami zawierającymi hash = public, max-age=31536000, immutable. Sprawdzić nagłówki odpowiedzi po wdrożeniu; polityka CloudFront sama ich nie ustawia.
 
-- [ ] Wykonać zatwierdzony bootstrap i deploy.
+- [x] Wykonać zatwierdzony bootstrap w Ireland; użytkownik potwierdził sukces.
+- [ ] Wykonać osobno zatwierdzony deploy po rozpatrzeniu limitu Lambdy i zamknięciu wymaganych przygotowań.
 
 - [ ] Opublikować backend i zbudować frontend z produkcyjną konfiguracją API.
 

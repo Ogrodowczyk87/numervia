@@ -3,13 +3,12 @@
 import argparse
 import asyncio
 import json
-import os
 from datetime import UTC, datetime
 from pathlib import Path
 
-from dotenv import dotenv_values
-
-from app.news.refresh import FEEDS, fetch_live, refresh_feed, slot_at
+from app.news.govuk_images import enrich_images
+from app.news.policy import LIVE_FEEDS, LIVE_PROVIDERS, clear_unapproved_snapshots
+from app.news.refresh import fetch_live, refresh_feed, slot_at
 from app.news.state import NewsState
 from app.news.store import FileNewsStore
 
@@ -24,24 +23,11 @@ async def prepare_preview(
     confirm_quota_ready: bool,
     path: Path = LIVE_PATH,
     marker: Path = PREVIEW_MARKER,
-    tokens: dict[str, str] | None = None,
     fetcher=fetch_live,
 ) -> None:
     if not allow_live:
         raise ValueError("Explicit live request permission is required")
-    if tokens is None:
-        # Load credentials only in the explicitly invoked command, never API startup.
-        values = dotenv_values(BACKEND_PATH / ".env", interpolate=False)
-        tokens = {
-            provider: (os.environ.get(key) or values.get(key) or "").strip()
-            for provider, key in (
-                ("marketaux", "MARKETAUX_API_TOKEN"),
-                ("currents", "CURRENTS_API_KEY"),
-            )
-        }
-    keys = [key for key in FEEDS if tokens.get(key.split(":")[0])]
-    if not keys:
-        raise ValueError("No configured news providers")
+    keys = list(LIVE_FEEDS)
     store = FileNewsStore(path)
     if not path.exists():
         if not confirm_quota_ready:
@@ -49,9 +35,11 @@ async def prepare_preview(
         store.initialize(NewsState(mode="live"))
     if store.read().mode != "live":
         raise ValueError("Preview requires a separate live ledger")
+    store.update(clear_unapproved_snapshots)
 
     async def fetch(provider, feed):
-        return await fetcher(provider, feed, tokens[provider])
+        articles = await fetcher(provider, feed)
+        return await enrich_images(store, articles, feed) if fetcher is fetch_live else articles
 
     for key in keys:
         now = datetime.now(UTC)
@@ -65,7 +53,8 @@ async def prepare_preview(
     usable = any(
         record.snapshot and record.snapshot.articles
         and record.snapshot.fetched_at <= now < record.snapshot.serve_until
-        for record in store.read().feeds.values()
+        for key, record in store.read().feeds.items()
+        if key.split(":")[0] in LIVE_PROVIDERS
     )
     if not usable:
         raise ValueError("No usable headlines; ledger preserved for later retry")
@@ -86,7 +75,7 @@ def main() -> None:
         ))
     except (OSError, ValueError, RuntimeError):
         # Never print provider URLs, tokens or response bodies.
-        parser.exit(1, "Preview could not be prepared. Check quota, credentials and saved state.\n")
+        parser.exit(1, "Preview could not be prepared. Check source availability and saved state.\n")
 
 
 if __name__ == "__main__":

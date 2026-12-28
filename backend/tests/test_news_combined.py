@@ -10,10 +10,10 @@ def test_news_combined(news_client, saved_news, news_article, duplicate):
     other = NewsArticle(
         **{
             **news_article,
-            "provider": "currents",
+            "provider": "govuk",
             "url": news_article["url"] + ("#story" if duplicate else "/other"),
         }
     )
-    save("currents:overview", [other])
+    save("govuk:overview", [other])
     response = news_client.get("/api/v1/news").json()
     assert len(response["articles"]) == (1 if duplicate else 2)

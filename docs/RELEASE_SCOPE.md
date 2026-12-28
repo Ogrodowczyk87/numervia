@@ -1,5 +1,9 @@
 # Numervia — zakres pierwszej publikacji
 
+## Aktualne źródła
+
+GOV.UK zastępuje Currents przy zachowaniu wspólnego cache. Marketaux pozostaje wyłączony. Zasady i zakres metadanych: [NEWS_SOURCES.md](NEWS_SOURCES.md). Dalsze historyczne uwagi o potwierdzaniu planów dotyczą wyłącznie ewentualnego powrotu tych dostawców; nie blokują GOV.UK. Paczka Lambda wymaga ponownego zbudowania.
+
 ## Uzgodniony zakres i obecny stan
 
 Podstawą pierwszej wersji jest kalkulator kredytu hipotecznego: formularz, walidacja, obliczenia Python Decimal, porównanie scenariuszy, wykres i harmonogram. Newsy i filmy są przygotowywanymi dodatkami; inne kalkulatory i Finance Operations pozostają poza tym wdrożeniem.
@@ -9,7 +13,7 @@ Użytkownik wybrał zachowanie dodatków w projekcie. Następnie uzgodniono kont
 | Funkcja | Gotowe lokalnie | Pozostaje przed publicznym uruchomieniem |
 | --- | --- | --- |
 | Kalkulator | Silnik Decimal, FastAPI/Mangum, React, walidacja i testy | Końcowe QA i zatwierdzone wdrożenie |
-| Newsy | Trwały stan plikowy i S3, ETag, rezerwacje prób, metadane świeżości, handler i harmonogram CDK | Wyjaśnić prawa Free do cache do 24 h, zdjęć i publicznego widoku; do tego czasu nie włączać produkcyjnych newsów |
+| Newsy | Trwały stan plikowy i S3, ETag, rezerwacje prób, metadane świeżości, handler i harmonogram CDK | GOV.UK: nagłówki/linki/daty z OGL, bez zdjęć; przebudować paczkę i przygotować stan live S3 |
 | Filmy | Trwały stan i S3, budżet prób, handler i harmonogram; lokalny licznik live 100/1/80; parametr YouTube w SSM | Przygotować stan S3 bez resetu liczników, końcowo sprawdzić budżet i odtwarzanie; świadomie uruchomić zadanie po wdrożeniu |
 | TradingView | Zewnętrzne widgety i branding zachowane; wcześniejsze lokalne QA | Końcowy telefon, awarie zewnętrznych skryptów i kontrola publicznego osadzenia |
 
@@ -27,7 +31,7 @@ Użytkownik wybrał zachowanie dodatków w projekcie. Następnie uzgodniono kont
 - [x] Przygotować lokalnie wspólny stan, ograniczone role, zadania i testy restartów, konfliktów oraz błędów.
 - [x] Sprawdzić endpointy S3 na atrapach; pełny backend 426 testów i Ruff poprawne.
 - [x] Przygotować paczkę trzech Lambd i zweryfikować ją bez sieci; CDK wskazuje lambda-next.
-- [ ] Wyjaśnić warunki newsów i przygotować jawny stan UI/API przy ich wyłączeniu, bez przypadkowego pokazania demo jako danych produkcyjnych.
+- [x] Wybrać GOV.UK z OGL, wyłączyć Currents i wstrzymać Marketaux; nie pokazywać starych kart jako danych live.
 - [ ] Uzgodnić niezależne włączanie zadań, jeśli filmy mają ruszyć przed newsami. Obecny `EnableContentRefresh` steruje oboma harmonogramami; pozostaje `false`.
 - [ ] Zamknąć QA, kontrolę sekretów, IAM, koszty i sprawdzenie istniejącego alarmu budżetowego.
 - [ ] Uzyskać wyraźne polecenie bootstrap/deploy i sprawdzić publiczną aplikację.

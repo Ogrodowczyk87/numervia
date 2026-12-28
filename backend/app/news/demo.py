@@ -2,6 +2,7 @@
 
 from datetime import UTC, datetime, timedelta
 
+from app.news.policy import LIVE_FEEDS, clear_unapproved_snapshots
 from app.news.providers import Feed, NewsArticle, Provider
 from app.news.state import NewsSnapshot, NewsState, StoredFeed
 
@@ -22,7 +23,7 @@ HOUSING = (
 
 
 def demo_articles(provider: Provider, feed: Feed, now: datetime) -> list[NewsArticle]:
-    titles = HOUSING if feed == "housing" else (
+    titles = HOUSING if feed == "housing" else OVERVIEW if provider == "govuk" else (
         OVERVIEW[:3] if provider == "marketaux" else OVERVIEW[3:]
     )
     return [
@@ -44,7 +45,8 @@ def demo_article(provider: Provider, feed: Feed) -> NewsArticle:
 def populate_demo(state: NewsState, now: datetime) -> None:
     if state.mode != "demo":
         raise ValueError("Preview content requires a demo state")
-    for key in ("marketaux:overview", "currents:overview", "currents:housing"):
+    clear_unapproved_snapshots(state)
+    for key in LIVE_FEEDS:
         provider, feed = key.split(":")
         record = state.feeds.setdefault(key, StoredFeed())
         record.snapshot = NewsSnapshot(

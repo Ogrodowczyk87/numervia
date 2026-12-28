@@ -1,6 +1,6 @@
 import { apiUrl } from "../../config/api";
 export type NewsArticle = {
-  provider?: "marketaux" | "currents";
+  provider?: "marketaux" | "currents" | "govuk";
   title: string;
   url: string;
   source: string;

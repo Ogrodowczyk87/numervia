@@ -4,7 +4,7 @@ def test_preview_api_reads_saved_headlines_without_provider_calls(
     from app.news.demo import demo_articles
 
     store, now, save = saved_news
-    save(articles=demo_articles("marketaux", "overview", now))
+    save("govuk:overview", articles=demo_articles("govuk", "overview", now))
     store.update(lambda state: setattr(state, "mode", "live"))
     marker = tmp_path / "preview.enabled"
     marker.write_text("enabled")
@@ -18,7 +18,7 @@ def test_preview_api_reads_saved_headlines_without_provider_calls(
         body = response.json()
         assert body["preview"] is True
         assert body["demo"] is False
-        assert len(body["articles"]) == 3
+        assert len(body["articles"]) == 6
         assert datetime.fromisoformat(body["fetched_at"]) == now
 
     news_provider.assert_not_called()

@@ -1,123 +1,129 @@
-# Numervia — wstępny koszt AWS
+# Numervia — koszty małego wdrożenia AWS
 
-Data sprawdzenia: 15 listopada 2026. Region wybrany przez użytkownika: **Europe (Ireland), eu-west-1**. CloudFront jest globalny; model przyjmuje odbiorców w Europie.
+Data sprawdzenia: **27 grudnia 2026**. Region: **eu-west-1 (Ireland)**, CloudFront pay-as-you-go z PriceClass_100. Cel użytkownika: **około £3 miesięcznie poza już opłaconą rejestracją domeny**, z uwzględnieniem podatku i kursu przy ocenie rachunku. To cel kosztowy, nie gwarantowany limit.
 
-Status: szacunek lokalny na podstawie publicznych cenników. Model pochodzi z pierwotnego oszacowania; nie wykonano bootstrap/deploy aplikacji. Od tego czasu osobno utworzono parametr YouTube w SSM Standard SecureString, bez własnego klucza KMS. Nie potwierdzono rzeczywistego rachunku. Użytkownik korzysta z IAM i nie sprawdził Billing; plan konta, kredyty, wykorzystanie Free Tier i obecne opłaty pozostają nieznane. Nie potrzebujemy kosztów innych projektów do policzenia modelu Numervii, ale inne projekty mogą zużywać wspólne bezpłatne pule.
+## Aktualizacja ochrony ruchu — 28 grudnia 2026
 
-## Dodane zabezpieczenie kosztów — konfiguracja lokalna
+Obecny szablon dodaje trzy standardowe alarmy CloudWatch dla publicznego API. Katalog Ireland: 0,10 USD/alarm-miesiąc, nominalnie +0,30 USD/miesiąc bez odejmowania bezpłatnej puli, plus użycie istniejącego SNS i funkcji wyłączającej przy zdarzeniach. Poprzedni model poniżej nie zawiera tej nowej pozycji: przy 1000 wizyt daje teraz orientacyjnie 1,31 USD zamiast 1,01 USD bez odświeżeń (1,39 USD zamiast 1,09 USD z nimi, przy pozostałych dawnych założeniach). Dodatkowe odczyty metadanych GOV.UK i zapisy rezerwacji zdjęć wymagają uwzględnienia przy uruchamianiu harmonogramów; pozostają wyłączone. To nie jest limit rachunku ani gwarancja ochrony przed ruchem do samego CloudFront.
 
-Plan infrastruktury rozszerzono o czwartą Lambdę CostShutdown (128 MiB, timeout 120 s, concurrency 1), dwa tematy SNS, miesięczny budżet operacyjny i kolejkę SQS nieudanych zdarzeń z retencją 14 dni. Mechanizm uruchamia się po powiadomieniu budżetowym, nie przy każdej wizycie. Te zasoby oraz funkcja CloudFront obsługująca podstrony nie są osobno ujęte w historycznej tabeli 0,46 USD; nie traktować jej jako finalnej wyceny obecnego stacka. Domena i DNS są opisane osobno poniżej.
+Szczegóły: [API_TRAFFIC_GUARD.md](API_TRAFFIC_GUARD.md). Przed publikacją pozostaje decyzja o ochronie transferu frontendu. Nie wdrożono alarmów ani aplikacji.
 
-Progi to 5 USD ostrzeżenia i 10 USD próby zatrzymania zasobów oznaczonych Project=Numervia, bez odejmowania kredytów/zwrotów i bez podatku. Zakup domeny, inne projekty oraz nieoznaczone koszty pozostają poza filtrem. Istniejący alert konta 20 USD zachowujemy. Zabezpieczenie wymaga wdrożenia, aktywacji tagu i sprawdzenia w AWS; nie jest twardym limitem rachunku. [Instrukcja COST_GUARD.md](COST_GUARD.md).
+## Wniosek
 
-## Wynik i jego znaczenie
+Przy 1000 wizyt miesięcznie model obecnego stacka daje **około 1,01 USD przed podatkiem** z wyłączonymi zadaniami odświeżającymi albo **1,09 USD** z oboma zadaniami uruchamianymi co 6 godzin. Wliczono istniejącą strefę DNS Numervii, artefakty bootstrap, logi i nową ochronę kosztów. Model celowo nie odejmuje kredytów ani dostępnych bezpłatnych wolumenów.
 
-Dla przyjętego małego ruchu model daje **około 0,46 USD/miesiąc przed podatkami**, jeśli wszystkie opisane wolumeny rozliczymy po stawkach jednostkowych bez dostępnych bezpłatnych pul. To obliczenie na podstawie założeń, nie prognoza rachunku ani twardy limit. Dla planowania można zostawić bufor do kilku USD; jego wysokość nie zatrzymuje naliczania opłat.
+To małe wydatki przy przyjętych założeniach, ale nie maksymalny rachunek: rzeczywisty ruch, czas funkcji, boty, transfer, liczba publikacji i inne usługi mogą go zwiększyć. Nie wykonano jeszcze wdrożenia aplikacji ani pomiarów produkcyjnych. Nie obiecujemy kosztu dokładnie 0 USD ani £3 przy dowolnym ruchu. Nie przeliczamy USD na GBP bez rzeczywistego kursu i warunków konta.
 
-Nie przeliczamy automatycznie USD na GBP: rzeczywista waluta rozliczeniowa, kurs i podatki konta nie są potwierdzone. Cel projektu £0–£5/miesiąc pozostaje celem. Przed wdrożeniem trzeba ponowić wycenę dla konkretnego planu CDK i sprawdzić Billing.
+## Co już istnieje
 
-## Planowane składniki
+- Domena numervia.net: rejestracja 17 USD potwierdzona w Billing; koszt roczny, nie miesięczny. Odnowienie i auto-renew sprawdzić osobno. Rejestracja jest wyłączona z celu miesięcznego użytkownika, ale nie z całego rachunku konta.
+- Istniejąca publiczna strefa Route 53 Standard: nominalnie 0,50 USD/miesiąc za tę strefę. Zapytania Alias A/AAAA do CloudFront są bez dodatkowej opłaty; inne typy zapytań mogą kosztować.
+- Certyfikat ACM dla CloudFront: wydany, bez dodatkowej opłaty za publiczny certyfikat używany w zintegrowanej usłudze.
+- Jeden parametr SSM Standard SecureString, klucz AWS-managed alias/aws/ssm.
+- Bootstrap CDK w Ireland: użytkownik potwierdził sukces. Bucket artefaktów, ECR i role zostały utworzone; aplikacji jeszcze nie wdrożono. Puste ECR nie jest działającym serwerem. Model obejmuje storage artefaktów S3, bez obrazów kontenerowych ECR.
+- Zwiększenie limitu Lambdy: użytkownik potwierdził wzrost do 1000 w Ireland; przed przyszłym deployem zweryfikować aktualny limit odczytem AWS. Sam wyższy limit ani reserved concurrency nie są opłatą za stale działające instancje.
 
-- API: jedna standardowa Lambda on-demand x86, Function URL, bez provisioned concurrency i bez API Gateway.
-- Frontend: prywatny S3 Standard, CloudFront z OAC, wariant pay-as-you-go. Model nie zakłada wyboru nowego planu CloudFront flat-rate.
-- Cache: osobny prywatny bucket S3 ze stanami newsów i filmów, bez bazy danych.
-- Odświeżanie: dwie Lambda i dwa harmonogramy EventBridge Scheduler, co 6 godzin.
-- Parametry dostawców: SSM Standard SecureString, domyślne alias/aws/ssm; nie tworzymy własnego klucza KMS. Obecnie istnieje tylko parametr YouTube.
-- CloudWatch Logs z retencją 7 dni; bez logowania treści, kluczy i pełnych żądań.
-- CDK bootstrap: bucket artefaktów, repozytorium ECR, role IAM i parametr wersji. Liczymy przechowywane artefakty; samo przygotowanie tego opisu nie uruchamia bootstrap.
+Kosztów innych projektów nie zaliczamy do Numervii. Dostępność i termin wygaśnięcia kredytów oraz pozostałe wspólne pule Free Tier nie zostały potwierdzone. Wynik Billing z kredytem dla jednej usługi nie dowodzi bezpłatności innych usług.
 
-Domenę numervia.net zarejestrowano osobno, ze strefą DNS Route 53. Nie przewidujemy EC2, NAT Gateway, RDS, kupowanego zewnętrznie certyfikatu, płatnych zewnętrznych API, dodatkowych kluczy KMS ani płatnych rozszerzeń monitoringu. Domyślne szyfrowanie S3 zamiast własnego klucza KMS. Wersjonowanie i cykl życia artefaktów należy uwzględnić w projekcie CDK, by nie zakładać stałego 1 GB przy nieograniczonym gromadzeniu wersji.
+## Co zawiera plan aplikacji
 
-## Domena i DNS — dodane do zakresu
+| Element | Konfiguracja / sposób naliczania |
+| --- | --- |
+| API | Lambda x86, 512 MiB, timeout 10 s, concurrency 2, publiczny Function URL |
+| Newsy i filmy | Dwie Lambdy po 512 MiB, timeout 150 s, concurrency 1; harmonogramy domyślnie wyłączone |
+| Ochrona kosztów | CostShutdown: 128 MiB, timeout 120 s, concurrency 1; uruchamiana powiadomieniem, bez cyklicznego odpytywania kosztów |
+| Frontend | Prywatny S3 i CloudFront pay-as-you-go; brak płatnego planu flat-rate |
+| Podstrony | Jedna CloudFront Function, wywołanie przy viewer request |
+| Dane i paczki | Dwa buckety aplikacji i bucket bootstrap; S3 Standard, bez własnych kluczy KMS |
+| Logi | Cztery grupy CloudWatch, retencja 7 dni, bez płatnych dashboardów i własnych metryk |
+| Powiadomienia | Dwa tematy SNS Standard, e-mail i Lambda; bez SMS |
+| Błędy wyłączania | Jedna kolejka SQS Standard, retencja 14 dni; bez stale działającego odbiorcy |
+| Budżet | Jeden budżet z powiadomieniami SNS; kod nie tworzy AWS Budgets Action ani płatnych Budgets Reports |
 
-numervia.net została zarejestrowana; oferta rejestracji wynosiła 17 USD za rok. Publiczna strefa Standard Route 53 kosztuje 0,50 USD miesięcznie, czyli 6 USD za 12 miesięcy. Planować około 23 USD rocznie przed podatkami za domenę i strefę, niezależnie od kosztów działania aplikacji. Ustawienie auto-renew i faktura nie zostały sprawdzone. [Cennik Route 53](https://aws.amazon.com/route53/pricing/).
+Nie tworzymy EC2, NAT Gateway, RDS, bazy danych, API Gateway, provisioned concurrency ani płatnego zewnętrznego API. Przy braku wywołań same cztery Lambdy nie zużywają stale CPU/RAM i nie naliczają czasu wykonania. Pozostawione storage i DNS mogą kosztować również bez wizyt.
 
-Model 0,46 USD/miesiąc poniżej jest historyczny i nie obejmuje domeny ani jej DNS. Samo dodanie strefy zwiększa stały model miesięczny o 0,50 USD; rejestracja jest kosztem rocznym. Przed wdrożeniem przeliczyć całość dla faktycznie włączonych usług. Zapytania Alias do CloudFront nie są dodatkowo naliczane, inne mogą być. Plan podłączenia: [CUSTOM_DOMAIN.md](CUSTOM_DOMAIN.md).
+## Założenia wyceny — 31 dni
 
-## SSM i KMS — dodatkowe uwzględnienie przed wdrożeniem
+- 1000 wizyt; 3 MiB transferu frontendu i 12 żądań HTTPS na wizytę. Lokalny dist ma około 2,25 MiB (8 plików); 3 MiB to założenie z zapasem, a nie pomiar transferu przeglądarki. Zdjęcia/filmy/widgety pobierane bezpośrednio od dostawców nie są naszym transferem S3/CloudFront.
+- 5 wywołań API na wizytę, każde średnio 1 s przy 512 MiB; średnia odpowiedź 100 KiB. To założenie obejmujące zapytania pomocnicze, nie benchmark i nie limit czasu żądania.
+- 1 GB-miesiąc S3 łącznie dla frontendu, stanu i artefaktów; 17 000 GET/HEAD, 200 PUT/LIST i podobnych operacji przy wyłączonych odświeżeniach.
+- 0,05 GB przyjętych logów, przechowywanie przez 7/31 miesiąca; 20 ścieżek inwalidacji i 1000 innych płatnych zapytań DNS poza Alias.
+- Zapas na kontrolę ochrony: 10 wywołań CostShutdown po 10 s, 20 publikacji SNS, 40 doręczeń e-mail, 20 żądań SQS; nie jest to harmonogram produkcyjny. Jeden test może być tańszy, ale awarie i ponowienia zwiększają koszt.
+- Wariant z odświeżaniem dodaje 248 wywołań (2 × 4 × 31), po 30 s przy 512 MiB, 2000 GET S3, 1488 PUT, 0,01 GB logów i 372 żądania KMS. Pełne pobranie filmów oznacza trzy wyszukiwania. Parametry SSM Standard przy standardowej przepustowości nie mają dodatkowej opłaty za przechowywanie i interakcje.
 
-Standard Parameter Store przy standardowej przepustowości nie ma dodatkowej opłaty za parametry i interakcje. Domyślny klucz AWS-managed nie ma miesięcznej opłaty za przechowywanie; jego użycie podlega cennikowi KMS i wspólnej puli bezpłatnych żądań. Przy czterech uruchomieniach dziennie jeden parametr YouTube to około 120 odczytów w 30 dni; pełne dwa zadania z trzema kluczami to około 360. Inne projekty mogą zużyć wspólne pule. Nie jest to gwarancja zerowego rachunku.
+Wariant obu zadań to wyłącznie wycena: **nie włączono newsów ani filmów**. Wymagania dotyczące stanu S3, limitów i praw dostawców nadal obowiązują.
 
-Tabela 0,46 USD poniżej pozostaje historycznym modelem bez osobnej pozycji SSM/KMS; przed wdrożeniem zaktualizować całą wycenę, dostępne pule i rzeczywisty zakres włączonych dodatków. [Parameter Store pricing](https://aws.amazon.com/systems-manager/pricing/), [KMS pricing](https://aws.amazon.com/kms/pricing/).
+## Stawki i wynik bez dostępnych bezpłatnych pul
 
-## Założenia miesięczne — 31 dni
+Publiczne katalogi regionalne odczytano ponownie 27 grudnia 2026. W poniższej tabeli stawki po wyczerpaniu pul naliczamy także dla małych wolumenów; nie doliczamy podatku ani rejestracji/odnowienia domeny.
 
-| Wielkość | Przyjęta wartość |
-| --- | ---: |
-| Wizyty | 1000 |
-| Transfer frontendu na wizytę | 2 MiB; obejmuje obecne duże tło i skrypty, bez treści dostawców pobieranych bezpośrednio przez przeglądarkę |
-| Żądania HTTPS CloudFront | 10 na wizytę = 10 000 |
-| Wywołania API | Średnio 3 na wizytę = 3000, łącznie z uśrednieniem żądań pomocniczych; rzeczywisty miks GET/POST/preflight wymaga pomiaru |
-| Lambda API | 512 MiB, średnio 1 s na wywołanie, razem 1500 GB-s |
-| Wywołania odświeżające | 2 funkcje × 4 razy/dobę × 31 = 248 |
-| Lambda odświeżające | 512 MiB, średnio 30 s na uruchomienie, razem 3720 GB-s |
-| Zapytania do dostawców | 372 newsy + 372 wyszukiwania filmów; limity dostawców są osobne od kosztów AWS |
-| S3: stan, frontend i artefakty bootstrap razem | 1 GB-miesiąc |
-| S3 GET/HEAD | 15 000: model konserwatywnie uwzględnia odczyty cache, zadania i cache misses plików strony |
-| S3 PUT/LIST itp. | 2000: około 1488 zapisów rezerwacji/wyników i zapas na publikację plików |
-| Logi przyjęte do CloudWatch | 0,05 GB; przechowywanie przez 7/31 miesiąca |
-| Transfer odpowiedzi API do internetu | Średnio 100 KiB × 3000, około 0,286 GB |
-| Inwalidacje CloudFront | 20 ścieżek/miesiąc |
-
-Są to założenia, nie zmierzone parametry Lambdy. Dłuższe cold starts, timeouty, duże harmonogramy kredytu, dodatkowe preflight i testy ręczne zwiększą wolumen. Pełne odświeżenie filmów to trzy wyszukiwania, nie jedno. Ruch widzów nie uruchamia odświeżania dostawców.
-
-## Stawki i wyliczenie bez dostępnych bezpłatnych pul
-
-Publiczny AWS Price List odczytano 15 listopada 2026. Użyto produktów eu-west-1; dla CloudFront produktów Europe. Stawki USD, pierwszy próg cenowy, bez rabatów.
-
-| Składnik | Stawka | Koszt dla powyższych założeń |
+| Składnik dla 1000 wizyt, odświeżanie wyłączone | Obliczenie | USD/miesiąc |
 | --- | --- | ---: |
-| Lambda — czas x86 | 0,0000166667 USD/GB-s × 5220 GB-s | 0,0870 USD |
-| Lambda — żądania | 0,20 USD/milion × 3248 | 0,0006 USD |
-| CloudFront — transfer do widzów w Europie | 0,085 USD/GB × 1,953125 GB | 0,1660 USD |
-| CloudFront — HTTPS | 0,012 USD/10 000 | 0,0120 USD |
-| S3 Standard | 0,023 USD/GB-miesiąc | 0,0230 USD |
-| S3 GET/HEAD | 0,0004 USD/1000 | 0,0060 USD |
-| S3 PUT/LIST | 0,005 USD/1000 | 0,0100 USD |
-| CloudWatch — logi i retencja | 0,57 USD/GB przyjęcia + 0,03 USD/GB-miesiąc przechowywania | 0,0288 USD |
-| Transfer API do internetu | 0,09 USD/GB | 0,0257 USD |
-| Scheduler | 1 USD/milion wywołań po bezpłatnej puli | 0,0002 USD |
-| CloudFront — inwalidacje | 0,005 USD/ścieżkę po bezpłatnej puli | 0,1000 USD |
-| **Suma z niezaokrąglonych wartości** | | **0,46 USD** |
+| DNS — jedna strefa | 0,50 USD/miesiąc | 0,500000 |
+| Lambda API | 2500 GB-s × 0,0000166667 + 5000 × 0,0000002 | 0,042667 |
+| CloudFront — transfer w Europie | 3000 MiB / 1024 × 0,085 USD/GB | 0,249023 |
+| CloudFront — HTTPS | 12 000 × 0,0000012 | 0,014400 |
+| CloudFront Function | 12 000 × 0,0000001 | 0,001200 |
+| S3 storage | 1 GB × 0,023 | 0,023000 |
+| S3 GET/HEAD | 17 000 × 0,0000004 | 0,006800 |
+| S3 PUT/LIST | 200 × 0,000005 | 0,001000 |
+| CloudWatch Logs | 0,05 × (0,57 + 0,03 × 7/31) | 0,028839 |
+| Transfer API do internetu | 5000 × 100 KiB / 1024² × 0,09 | 0,042915 |
+| Inwalidacje | 20 × 0,005 (konserwatywnie po wyczerpaniu puli) | 0,100000 |
+| Inne zapytania DNS | 1000 × 0,50 / milion | 0,000500 |
+| Zapas na test ochrony i wiadomości | Lambda, SNS 0,50/milion publikacji i 2/100 000 e-maili, SQS 0,40/milion | 0,001028 |
+| **Suma z niezaokrąglonych wartości** | | **1,011373** |
 
-Model celowo nalicza także Scheduler i inwalidacje po stawkach po wyczerpaniu bezpłatnych pul. Jeśli pule są dostępne, te pozycje wyniosą 0. Publiczne oferty obejmują m.in. 14 mln wywołań Scheduler/miesiąc, pierwsze 1000 ścieżek inwalidacji oraz bezpłatne wolumeny Lambda i CloudFront. Nie zakładamy, że wolumeny są dostępne na konkretnym koncie ani że kredyty pokryją pełny rachunek.
+Włączenie obu odświeżeń według tych założeń dodaje około **0,077421 USD**, razem **1,088794 USD**. Wzrost obejmuje obliczenia Lambdy, jej żądania, zapisy/odczyty S3, logi, Scheduler (1 USD/milion po puli) i KMS (0,03 USD/10 000 żądań po puli).
 
-CloudFront pay-as-you-go obecnie opisuje bezpłatny transfer 1 TB i 10 mln żądań/miesiąc; nie mieszamy tych warunków z nowymi flat-rate plans. Transfer S3 do CloudFront nie jest ponownie naliczony w modelu. Przy bezpłatnych pulach i kredytach realna opłata może być niższa; dokładnej kwoty nie wyliczamy bez potwierdzenia konta. [CloudFront pay-as-you-go](https://aws.amazon.com/cloudfront/pricing/pay-as-you-go/), [Scheduler](https://aws.amazon.com/eventbridge/pricing/), [Lambda](https://aws.amazon.com/lambda/pricing/).
+Budgets z powiadomieniami jest bez opłaty za samo monitorowanie. SNS/SQS i Lambda rozliczają użycie, więc koszt tej ochrony przy sporadycznych zdarzeniach jest bardzo mały, lecz nie obiecujemy zawsze zera. W poprzednim modelu nie było alarmów CloudWatch; obecnie dochodzą trzy alarmy opisane powyżej. Nie dodano monitorowania SQS przez pętlę.
 
-Dla bootstrap nie liczymy pustego ECR jako magazynu obrazów: plan zakłada paczki ZIP. Jeśli później pojawią się obrazy kontenerowe, trzeba doliczyć ECR, np. według opublikowanej stawki przechowywania 0,10 USD/GB-miesiąc. S3 z artefaktami już jest w 1 GB powyżej; nie naliczamy go podwójnie. [CDK bootstrap](https://docs.aws.amazon.com/cdk/v2/guide/bootstrapping-env.html), [ECR](https://aws.amazon.com/ecr/pricing/).
+Dostępne bezpłatne pule mogą znacząco obniżyć koszt: m.in. pierwsze 1000 ścieżek inwalidacji, 2 mln CloudFront Function executions, 14 mln wywołań Scheduler, 1 mln publikacji SNS i 1000 doręczeń e-mail SNS oraz 1 mln żądań SQS. Dochodzą pule Lambda/CloudFront/logów i transferu zależnie od warunków konta. Nie sumować ofert różnych planów CloudFront ani nie zakładać, że inne projekty nie zużywają wspólnych pul. Nie odejmowano żadnej z tych pul w tabeli.
 
 ## Wpływ ruchu
 
-Przy tym samym modelu na wizytę, stałych 248 odświeżeniach, 1 GB storage i 2000 zapisów S3:
+Przy tym samym założeniu na wizytę, stałym 1 GB storage i zapasie publikacji/testów:
 
-| Wizyty/miesiąc | Transfer frontendu | Koszt nominalny bez dostępnych bezpłatnych pul |
-| --- | ---: | ---: |
-| 1000 | około 1,95 GB | 0,46 USD |
-| 10 000 | około 19,53 GB | 2,78 USD |
-| 100 000 | około 195,31 GB | 25,97 USD |
+| Wizyty/miesiąc | Transfer frontendu | Odświeżanie wyłączone | Oba zadania włączone |
+| --- | ---: | ---: | ---: |
+| 100 | około 0,29 GB | 0,67 USD | 0,75 USD |
+| 1000 | około 2,93 GB | 1,01 USD | 1,09 USD |
+| 10 000 | około 29,30 GB | 4,43 USD | 4,51 USD |
 
-Wzory do powtórzenia obliczeń: API = 3 × wizyty; GB-s API = 1,5 × wizyty; GB-s odświeżania = 3720; GET S3 = 13 × wizyty + 2000; logi GB = 0,01 + 0,00004 × wizyty; frontend GB = 2 × wizyty / 1024; transfer API GB = 300 × wizyty / 1024². Koszt retencji logów = logi × 0,03 × 7/31. Mnożniki i czasy wymagają pomiaru po pierwszym wdrożeniu. GB w obliczeniach transferu oszacowano z MiB/KiB przy dzieleniu przez 1024; to model wolumenu, nie pomiar fakturowanych bajtów.
+USD przed podatkiem i bez kredytów/pul. Dla powtórzenia: API=5×wizyty, frontend MiB=3×wizyty, CloudFront requests=12×wizyty, GET S3=17×wizyty, logi GB=0,01+0,00004×wizyty. Rachunek wykonano lokalnie z Decimal. Przelicznik MiB/KiB to model, nie pomiar fakturowanych bajtów.
 
-Tabela nie oznacza gwarantowanego kosztu przy dowolnym ruchu lub nadużyciach. Reserved concurrency, timeout i budżet dostawców nie są twardym limitem rachunku AWS.
+Liczba wizyt nie jest zabezpieczeniem: boty mogą wywoływać API bez odwiedzania strony. Reserved concurrency ogranicza jednoczesność, a nie liczbę wywołań w miesiącu. Czas funkcji i błędy mogą przekroczyć założoną średnią; trzeba je zmierzyć po wdrożeniu.
 
-## Co pozostaje przed wdrożeniem
+## Jak utrzymać projekt mały
 
-- [x] Region: eu-west-1, wybrany przez użytkownika 15 listopada 2026.
-- [x] Wstępny model kosztów całego wybranego zakresu oraz bootstrap, odświeżania, logów i transferu.
-- [ ] Właściciel konta sprawdza plan, Free Tier, kredyty, dostępność usług i bieżące opłaty. Nie zmieniano uprawnień IAM użytkownika.
-- [ ] Zweryfikować zgłoszony przez użytkownika istniejący alarm budżetowy: konto, filtry usług/regionów, próg i odbiorca. Nie zakładać potrzeby tworzenia kolejnego alarmu bez sprawdzenia. Alerty mają opóźnienia i same nie odcinają wydatków.
-- [ ] Przeliczyć po lokalnym cdk synth: dokładne zasoby, pamięć, timeouty, retencja, plan CloudFront, wersjonowanie i ewentualne dodatkowe usługi.
-- [ ] Uzyskać wyraźne polecenie przed bootstrap/deploy oraz tworzeniem lub zmianą zasobów.
+- [x] Korzystać z on-demand Lambda i istniejącego S3/CloudFront, bez nowych stale działających serwerów i baz.
+- [x] Zachować ograniczenia concurrency 2/1/1/1 i retencję logów 7 dni; zwiększenie limitu konta nie zmienia tych ograniczeń.
+- [x] Pozostawić harmonogramy domyślnie wyłączone; publiczne żądania nigdy nie odświeżają danych dostawców.
+- [x] Przeliczyć konfigurację z ochroną kosztów i bootstrapem, bez zakładania kredytów.
+- [x] Użytkownik zaakceptował ostrzeżenie 5 USD i próbę zatrzymania przy 10 USD. Brak gwarancji twardego limitu: opóźnienia Billing i opłaty poza filtrem pozostają.
+- [ ] Zoptymalizować duże tło (~1,45 MB) i logo (~262 kB), np. przygotować lżejsze formaty, zachowując wygląd; obecna wycena nie zakłada jeszcze tej zmiany. Nie zmniejszać pamięci Lambdy bez pomiaru czasu/CPU.
+- [ ] Po publikacji sprawdzić czas API, transfer, liczbę żądań i logi; dopiero wtedy dopasować model. Unikać nadmiarowych inwalidacji /* i ciągłego ręcznego odpytywania kolejek.
+- [ ] Pilnować rozmiaru artefaktów S3 i liczby aktualizacji. 1 GB w modelu nie jest limitem bucketa. Lokalny domyślny szablon bootstrap ma usuwanie nieaktualnych wersji po 30 dniach, ale nie oznacza automatycznego usuwania wszystkich nieużywanych bieżących assetów. Nie czyścić plików potrzebnych do rollbacku bez przeglądu.
+- [ ] Sprawdzić auto-renew domeny przed terminem. Wyłączenie auto-renew nie zwraca kosztu bieżącego roku; później domena może wygasnąć.
+- [ ] Aktywować tag kosztowy, potwierdzić e-maile i przetestować ochronę po zatwierdzonym deployu. Opóźnienia Budgets oznaczają brak twardego limitu rachunku; źródła bez tagów nie wchodzą do tego budżetu.
+- [ ] Zachować istniejący alert konta 20 USD i potwierdzić jego zakres. Numervia nie zmienia kosztów innych projektów.
 
-## Źródła stawek
+Przy braku możliwości zaakceptowania nawet małego nieprzewidzianego kosztu pozostać lokalnie i wstrzymać publikację pay-as-you-go. Domena i strefa DNS są już osobnymi zasobami; nie usuwano ich ani niczego na koncie.
 
-Dokładne regionalne katalogi JSON są publiczne i nie wymagają konta ani płatnego API. Odczytane wersje: S3 2026-11-09, Lambda 2026-11-11, CloudFront 2026-10-19, CloudWatch 2026-11-04. Katalogi mogą zostać zaktualizowane, dlatego stawki należy ponownie sprawdzić przed wdrożeniem.
+## Źródła i zakres sprawdzenia
 
-- [S3 — eu-west-1 Price List](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonS3/current/eu-west-1/index.json), [cennik S3](https://aws.amazon.com/s3/pricing/).
-- [Lambda — eu-west-1 Price List](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSLambda/current/eu-west-1/index.json).
-- [CloudFront Price List](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCloudFront/current/index.json), produkty Europe.
-- [CloudWatch — eu-west-1 Price List](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCloudWatch/current/eu-west-1/index.json), [cennik](https://aws.amazon.com/cloudwatch/pricing/).
-- [Scheduler — AWSEvents eu-west-1 Price List](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSEvents/current/eu-west-1/index.json).
-- [Transfer — eu-west-1 Price List](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSDataTransfer/current/eu-west-1/index.json), standardowy AWS Outbound do External.
+Katalogi publiczne, bez poświadczeń i danych konta: S3 wersja 20261214230727, Lambda 20261210235912, CloudWatch 20261217171758, CloudFront 20261218175304, SNS 20261215164132, SQS 20261210175425, KMS 20261210175552, Scheduler 20261210175414, DataTransfer 20261216201215.
 
-Sprawdzenie: stawki wyodrębniono z odpowiednich produktów i pierwszych progów, a rachunek wykonano lokalnie z Decimal. Nie wykonano testów aplikacji, ponieważ zmieniono wyłącznie dokumentację. Nie odczytywano poświadczeń AWS ani danych Billing.
+- [S3 Ireland Price List](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonS3/current/eu-west-1/index.json).
+- [Lambda Ireland Price List](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSLambda/current/eu-west-1/index.json), [Lambda pricing](https://aws.amazon.com/lambda/pricing/).
+- [CloudWatch Ireland Price List](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCloudWatch/current/eu-west-1/index.json).
+- [CloudFront Price List](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCloudFront/current/index.json), [pay-as-you-go](https://aws.amazon.com/cloudfront/pricing/pay-as-you-go/).
+- [Route 53](https://aws.amazon.com/route53/pricing/), [ACM](https://aws.amazon.com/certificate-manager/pricing/).
+- [SNS Price List](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonSNS/current/eu-west-1/index.json), [SNS](https://aws.amazon.com/sns/pricing/).
+- [SQS Price List](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSQueueService/current/eu-west-1/index.json), [SQS](https://aws.amazon.com/sqs/pricing/).
+- [Scheduler Price List](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSEvents/current/eu-west-1/index.json).
+- [KMS Price List](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/awskms/current/eu-west-1/index.json), [Parameter Store](https://aws.amazon.com/systems-manager/pricing/).
+- [Transfer Ireland Price List](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSDataTransfer/current/eu-west-1/index.json).
+- [Budgets pricing](https://aws.amazon.com/aws-cost-management/aws-budgets/pricing/), [opóźnienia budżetów](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html).
+
+Zmiana dotyczy dokumentacji i obliczeń, bez modyfikacji aplikacji, progów, uprawnień ani zasobów AWS. Nie pobierano danych Billing przez API. Nie uruchamiano ponownie testów aplikacji, bo nie zmieniono jej kodu. Wcześniejszy model 0,46 USD nie uwzględniał całego obecnego zakresu i został zastąpiony powyższym.

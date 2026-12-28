@@ -32,7 +32,7 @@ class NewsSnapshot(BaseModel):
 
 
 # Provider identifiers are part of the persisted schema, never API keys.
-FeedKey = Literal["marketaux:overview", "currents:overview", "currents:housing"]
+FeedKey = Literal["marketaux:overview", "currents:overview", "currents:housing", "govuk:overview", "govuk:housing"]
 ErrorCode = Literal["quota", "rate_limit", "credentials", "unavailable", "invalid_data"]
 
 
@@ -74,13 +74,15 @@ class NewsState(BaseModel):
         default_factory=lambda: {
             "marketaux": ProviderState(),
             "currents": ProviderState(),
+            "govuk": ProviderState(),
         }
     )
 
     @model_validator(mode="after")
     def validate_providers(self) -> Self:
-        if set(self.providers) != {"marketaux", "currents"}:
-            raise ValueError("Both provider budget records must exist")
+        # Read legacy ledgers without discarding their reservation history.
+        if set(self.providers) not in ({"marketaux", "currents"}, {"marketaux", "currents", "govuk"}):
+            raise ValueError("Required provider budget records are missing")
         for provider, state in self.providers.items():
             if any(attempt.provider != provider for attempt in state.attempts):
                 raise ValueError("Attempt belongs to a different provider")

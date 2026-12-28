@@ -7,8 +7,8 @@ from app.news.refresh import fetch_live
 
 
 @pytest.mark.parametrize("status", [301, 401, 402, 403, 429, 500])
-def test_news_provider_status(news_provider, provider_response, status):
-    news_provider.return_value = provider_response({}, status)
+def test_govuk_provider_status(govuk_provider, provider_response, status):
+    govuk_provider.return_value = provider_response({}, status)
     with pytest.raises(httpx.HTTPStatusError):
-        asyncio.run(fetch_live("marketaux", "overview", "test-token"))
-    news_provider.assert_awaited_once()
+        asyncio.run(fetch_live("govuk", "overview"))
+    govuk_provider.assert_called_once()

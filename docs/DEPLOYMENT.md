@@ -1,5 +1,9 @@
 # Numervia — paczka Lambda i przygotowanie wdrożenia
 
+## Decyzja o publikacji
+
+Deploy jest wstrzymany na czas decyzji użytkownika o ryzyku kosztów i sposobie hostowania. Push nie wdraża aplikacji; pipeline nie został skonfigurowany. Własne zatrzymanie przy 10 USD i alarmy ruchu API nie gwarantują rachunku poniżej 20 USD. Przed publikacją pozostaje ochrona ruchu samego CloudFront i weryfikacja rzeczywistego działania zabezpieczeń.
+
 ## Stan
 
 - [x] Przygotować lokalne definicje CDK dla eu-west-1 (Ireland).
@@ -10,8 +14,24 @@
 - [x] Zakończyć lokalne QA w uzgodnionym zakresie: ESLint, 86 testów frontendu, TypeScript i build poprawne; użytkownik potwierdził działanie strony, tła i widoku mobilnego.
 - [x] Przejrzeć zależności frontend/infra i zaktualizować je przez npm audit fix bez --force; użytkownik potwierdził 0 zgłoszonych podatności w obu katalogach oraz poprawne sprawdzenia po aktualizacji.
 - [ ] Dokończyć stan produkcyjny S3, przegląd uprawnień i kosztów; sprawdzenie publicznej aplikacji po wdrożeniu pozostaje osobne.
-- [ ] Wykonać osobno zatwierdzone bootstrap i deploy. Stos aplikacji nie jest wdrożony.
-- [ ] Włączać produkcyjne newsy dopiero po wyjaśnieniu warunków dostawców. Kontynuować pozostałe przygotowania bez ich uruchamiania.
+- [x] Wykonać bootstrap w Ireland profilem AWS CLI numervia; użytkownik potwierdził sukces. Domyślna rola wykonawcza CloudFormation używa AdministratorAccess; role Lambd są ograniczone osobno.
+- [ ] Wykonać osobno zatwierdzony deploy; stack aplikacji i ochrona kosztów nadal nie są wdrożone. Użytkownik potwierdził zwiększenie limitu Lambdy do 1000 w Ireland; przed przyszłym deployem potwierdzić bieżący limit odczytem AWS.
+- [x] Zastąpić Currents feedami GOV.UK dopuszczającymi cache; Marketaux pozostaje zablokowany. [NEWS_SOURCES.md](NEWS_SOURCES.md).
+- [x] Przebudować paczkę po dodaniu GOV.UK i obsługi zdjęć: użytkownik potwierdził 41 plików aplikacji, import trzech handlerów, health HTTP 200 i gotowe lambda-next.
+- [ ] Przygotować stan live S3 bez resetowania historii; harmonogramy nadal wyłączone.
+
+## Ochrona ruchu — przygotowanie lokalne
+
+- [x] Przygotować trzy alarmy ruchu Function URL i podłączyć istniejący CostShutdown. Bez nowych Lambd i baz. Szczegóły: [API_TRAFFIC_GUARD.md](API_TRAFFIC_GUARD.md).
+- [ ] Przed publiczną publikacją rozstrzygnąć zabezpieczenie ruchu wyłącznie do CloudFront, którego nie mierzą alarmy API.
+- [ ] Po uzgodnionym wdrożeniu sprawdzić metryki i alarmy oraz osobno zatwierdzić test zatrzymania. Nie traktować testów offline ani synth jako aktywnej ochrony.
+
+## Cel kosztowy przed pierwszym wdrożeniem
+
+Cel użytkownika to około £3 miesięcznie poza już opłaconą rejestracją domeny. Model obecnego stacka przy 1000 wizyt: około 1,01 USD bez odświeżeń albo 1,09 USD z oboma zadaniami, przed podatkiem i bez odejmowania pul/kredytów. Wliczono DNS i ochronę kosztów; założenia i ryzyka: [COSTS.md](COSTS.md).
+
+- [x] Przeliczyć aktualny zakres, w tym CloudFront Function, bootstrap i czwartą Lambdę.
+- [x] Użytkownik zaakceptował progi 5/10 USD: ostrzeżenie oraz próbę zatrzymania. Nie gwarantują twardego limitu kosztów, ponieważ tagowy budżet nie obejmuje wszystkich opłat, a Billing jest opóźniony.
 
 ## Wymagania lokalne
 
@@ -68,7 +88,7 @@ npm audit
 npm run lint && npm test && npm run build
 ```
 
-Ostatni potwierdzony wynik: ESLint bez błędów i ostrzeżeń, 43 pliki / 86 testów poprawnych, TypeScript oraz build poprawne. Usunięto nieużywane importy, uporządkowano stan newsów i rozdzielono kontekst, hook oraz komponent motywu. Reguł ESLint nie wyłączano.
+Ostatni potwierdzony wynik: ESLint bez błędów i ostrzeżeń, 43 pliki / 87 testów poprawnych, TypeScript oraz build poprawne. Usunięto nieużywane importy, uporządkowano stan newsów i rozdzielono kontekst, hook oraz komponent motywu. Reguł ESLint nie wyłączano.
 
 Użytkownik zaakceptował lokalne działanie strony, tło light mode i widok mobilny. Tło ma około 1,45 MB, logo około 262 kB; dalsze dopracowanie i optymalizację odłożono. Nie zapisano konkretnego modelu telefonu ani pomiaru pobierania na sieci mobilnej. Kontrolę urządzenia, widgetów/ResizeObserver i wydajności obrazów powtórzyć na publicznej wersji. Komunikat Vitest o tworzeniu środowisk jsdom jest sugestią wydajnościową, nie niezaliczonym testem.
 
@@ -125,7 +145,8 @@ Nie jest to twardy limit 20 USD. Budżet nie obejmuje zakupu domeny, podatku, ni
 
 - [ ] Zamknąć wymagane punkty [roadmapy](AWS_ROADMAP.md) i uzyskać polecenie wdrożenia.
 - [ ] Przejrzeć pełny szablon, zakres IAM, koszty, Billing i istniejący alarm budżetowy.
-- [ ] Wykonać bootstrap/deploy dopiero po zatwierdzeniu. Push na GitHub nie uruchamia wdrożenia; pipeline CI/CD nie jest skonfigurowany.
+- [x] Wykonać bootstrap w eu-west-1; wynik potwierdzony przez użytkownika.
+- [ ] Wykonać deploy dopiero po osobnym zatwierdzeniu i potwierdzeniu wystarczającego limitu Lambdy. Push na GitHub nie uruchamia wdrożenia; pipeline CI/CD nie jest skonfigurowany.
 - [ ] Zbudować frontend z rzeczywistym originem API i opublikować go w prywatnym S3 obsługiwanym przez CloudFront.
 - [ ] Przy uploadzie ustawić `Cache-Control: no-cache` dla `index.html`, a `public, max-age=31536000, immutable` tylko dla assets z hashem w nazwie. Sama polityka cache CDK nie ustawia metadanych obiektów S3.
 - [ ] Sprawdzić publiczne HTTPS, CORS, podstrony, kalkulator, widok mobilny i dopuszczone dodatki; potwierdzić nagłówki odpowiedzi, model fizycznego telefonu, widgety/ResizeObserver i ładowanie obrazów na sieci mobilnej.

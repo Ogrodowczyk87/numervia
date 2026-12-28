@@ -26,10 +26,7 @@ export function createContentRefresh(scope: Construct, bucket: s3.IBucket): {
       module: "news",
       keyName: "NEWS_STATE_KEY",
       key: NEWS_STATE_KEY,
-      parameters: {
-        MARKETAUX_PARAMETER: "/numervia/providers/marketaux",
-        CURRENTS_PARAMETER: "/numervia/providers/currents"
-      }
+      parameters: {}
     },
     {
       name: "VideoRefresh",
@@ -74,7 +71,7 @@ export function createContentRefresh(scope: Construct, bucket: s3.IBucket): {
       actions: ["s3:GetObject", "s3:PutObject"],
       resources: [bucket.arnForObjects(definition.key)]
     }));
-    worker.addToRolePolicy(new iam.PolicyStatement({
+    if (Object.keys(parameters).length > 0) worker.addToRolePolicy(new iam.PolicyStatement({
       actions: ["ssm:GetParameter"],
       resources: Object.values(parameters).map(parameter =>
         Stack.of(scope).formatArn({

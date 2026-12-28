@@ -33,7 +33,7 @@ def test_news_s3_refresh_requires_committed_reservation(scenario):
         url="https://example.com/news",
         source="example.com",
         published_at=now.isoformat(),
-        provider="marketaux",
+        provider="govuk",
     )
 
     def get_object(**kwargs):
@@ -52,7 +52,7 @@ def test_news_s3_refresh_requires_committed_reservation(scenario):
         assert kwargs["Key"] == "news/state.json"
         assert kwargs["IfMatch"] == f'"version-{storage["version"]}"'
         state = NewsState.model_validate_json(kwargs["Body"])
-        is_result = state.feeds["marketaux:overview"].snapshot is not None
+        is_result = state.feeds["govuk:overview"].snapshot is not None
         if not is_result and scenario == "reservation_timeout":
             events.append("reservation_timeout")
             raise ReadTimeoutError(endpoint_url="https://example.com")
@@ -83,11 +83,11 @@ def test_news_s3_refresh_requires_committed_reservation(scenario):
         return {}
 
     async def fetch(provider, feed):
-        assert (provider, feed) == ("marketaux", "overview")
+        assert (provider, feed) == ("govuk", "overview")
         committed = NewsState.model_validate_json(storage["payload"])
-        attempts = committed.providers["marketaux"].attempts
+        attempts = committed.providers["govuk"].attempts
         assert len(attempts) == 1
-        record = committed.feeds["marketaux:overview"]
+        record = committed.feeds["govuk:overview"]
         assert record.reservation_id == attempts[0].id
         assert record.snapshot is None
         assert events[-1] == "reservation_saved"
@@ -100,7 +100,7 @@ def test_news_s3_refresh_requires_committed_reservation(scenario):
     fetcher = AsyncMock(side_effect=fetch)
     store = S3NewsStore(client, "example-state", "news/state.json")
     operation = refresh_feed(
-        store, "marketaux:overview", now, now, fetcher, mode="live"
+        store, "govuk:overview", now, now, fetcher, mode="live"
     )
     if scenario in ("success", "result_conflict"):
         result = asyncio.run(operation)
@@ -115,16 +115,16 @@ def test_news_s3_refresh_requires_committed_reservation(scenario):
     if reservation_failed:
         fetcher.assert_not_awaited()
     else:
-        fetcher.assert_awaited_once_with("marketaux", "overview")
+        fetcher.assert_awaited_once_with("govuk", "overview")
 
     expected_attempts = 0 if scenario == "reservation_timeout" else 1
-    assert len(saved.providers["marketaux"].attempts) == expected_attempts
+    assert len(saved.providers["govuk"].attempts) == expected_attempts
     if scenario in ("success", "result_conflict"):
-        assert saved.feeds["marketaux:overview"].snapshot.articles == [article]
+        assert saved.feeds["govuk:overview"].snapshot.articles == [article]
         assert events.index("reservation_saved") < events.index("fetch")
         assert events.index("fetch") < events.index("result_saved")
     elif expected_attempts:
-        assert saved.feeds["marketaux:overview"].snapshot is None
+        assert saved.feeds["govuk:overview"].snapshot is None
     if scenario == "result_conflict":
         assert [a.id for a in saved.providers["currents"].attempts] == ["other-process"]
     expected_writes = 3 if scenario == "result_conflict" else 1 if reservation_failed else 2

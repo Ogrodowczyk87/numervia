@@ -5,8 +5,8 @@ from unittest.mock import AsyncMock, Mock
 
 import pytest
 
+from app.news.policy import LIVE_FEEDS as FEEDS
 from app.news.providers import NewsArticle
-from app.news.refresh import FEEDS
 from app.news.refresh_job import run_news_job
 from app.news.s3_store import S3NewsStore
 from app.news.state import NewsSnapshot, NewsState, StoredFeed
@@ -29,7 +29,7 @@ def test_news_job_checks_schedule_and_refreshes_without_duplicate_requests(scena
 
     initial = NewsState(mode="demo" if scenario == "demo" else "live")
     if scenario == "oldest_first":
-        for key, age in (("marketaux:overview", 1), ("currents:overview", 3)):
+        for key, age in (("govuk:overview", 1), ("govuk:housing", 3)):
             fetched = now - timedelta(hours=age)
             initial.feeds[key] = StoredFeed(
                 snapshot=NewsSnapshot(
@@ -102,7 +102,7 @@ def test_news_job_checks_schedule_and_refreshes_without_duplicate_requests(scena
     else:
         result = asyncio.run(operation)
         expected_order = (
-            ["currents:housing", "currents:overview", "marketaux:overview"]
+            ["govuk:housing", "govuk:overview"]
             if scenario == "oldest_first"
             else list(FEEDS)
         )
@@ -112,16 +112,17 @@ def test_news_job_checks_schedule_and_refreshes_without_duplicate_requests(scena
         assert [
             f"{call.args[0]}:{call.args[1]}" for call in fetcher.await_args_list
         ] == expected_order
-        assert client.put_object.call_count == 6
+        assert client.put_object.call_count == 4
 
         if scenario == "duplicate":
             repeated = asyncio.run(run_news_job(event, store, fetcher, clock=lambda: now))
             assert all(item["status"] == "skipped" for item in repeated["results"])
 
-        assert fetcher.await_count == 3
+        assert fetcher.await_count == 2
         saved = NewsState.model_validate_json(storage["payload"])
-        assert len(saved.providers["marketaux"].attempts) == 1
-        assert len(saved.providers["currents"].attempts) == 2
+        assert len(saved.providers["marketaux"].attempts) == 0
+        assert len(saved.providers["currents"].attempts) == 0
+        assert len(saved.providers["govuk"].attempts) == 2
         assert all(saved.feeds[key].snapshot is not None for key in FEEDS)
 
     assert all(body.closed for body in bodies)

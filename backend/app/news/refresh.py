@@ -11,6 +11,13 @@ import httpx
 
 from app.content.readers import NewsReader
 from app.content.updaters import NewsUpdater
+from app.news.govuk import fetch_govuk
+from app.news.policy import (
+    LIVE_FEEDS,
+    LIVE_PROVIDERS,
+    clear_unapproved_snapshots,
+    require_live_provider,
+)
 from app.news.providers import (
     Feed,
     NewsArticle,
@@ -19,7 +26,14 @@ from app.news.providers import (
     parse_articles,
     request_news,
 )
-from app.news.state import Attempt, FeedKey, NewsSnapshot, NewsState, StoredFeed
+from app.news.state import (
+    Attempt,
+    FeedKey,
+    NewsSnapshot,
+    NewsState,
+    ProviderState,
+    StoredFeed,
+)
 
 INTERVAL = timedelta(hours=6)
 DAY = timedelta(hours=24)
@@ -28,9 +42,10 @@ FEEDS: tuple[FeedKey, ...] = (
     "marketaux:overview",
     "currents:overview",
     "currents:housing",
+    *LIVE_FEEDS,
 )
-LIMITS: dict[Provider, int] = {"marketaux": 80, "currents": 200}
-WARN_AT: dict[Provider, int] = {"marketaux": 60, "currents": 150}
+LIMITS: dict[Provider, int] = {"marketaux": 80, "currents": 200, "govuk": 40}
+WARN_AT: dict[Provider, int] = {"marketaux": 60, "currents": 150, "govuk": 32}
 
 
 @dataclass(frozen=True)
@@ -62,9 +77,12 @@ def retry_after(value: str | None, now: datetime) -> timedelta:
             return INTERVAL
 
 
-async def fetch_live(provider: Provider, feed: Feed, token: str) -> list[NewsArticle]:
+async def fetch_live(provider: Provider, feed: Feed, token: str = "") -> list[NewsArticle]:
+    require_live_provider(provider)
     # HTTPX does not retry or follow redirects by default.
     async with httpx.AsyncClient(timeout=10, follow_redirects=False) as client:
+        if provider == "govuk":
+            return await fetch_govuk(client, feed)
         response = await request_news(client, provider, token, feed)
     response.raise_for_status()
     articles = parse_articles(provider, response.json())
@@ -88,15 +106,19 @@ async def refresh_feed(
         raise ValueError("Unknown feed")
     now, scheduled_at = utc(now), utc(scheduled_at)
     provider, feed = key.split(":")
+    if mode == "live":
+        require_live_provider(provider)
     reservation = str(uuid4())
 
     def reserve(state: NewsState) -> RefreshResult:
         if state.mode != mode:
             raise ValueError("Demo and live state cannot be mixed")
+        if mode == "live":
+            clear_unapproved_snapshots(state)
         for record in state.feeds.values():
             if record.snapshot and now >= record.snapshot.serve_until:
                 record.snapshot = None
-        budget = state.providers[provider]
+        budget = state.providers.setdefault(provider, ProviderState())
         # Fail closed on a backwards clock; never prune future reservations.
         budget.attempts = [a for a in budget.attempts if a.at > now - DAY]
         count = len(budget.attempts)
@@ -209,6 +231,8 @@ def read_feed(store: NewsReader, feed: Feed, now: datetime) -> dict:
         record.snapshot
         for key, record in state.feeds.items()
         if key.endswith(":" + feed)
+        and not key.startswith("currents:")
+        and (state.mode == "demo" or key.split(":")[0] in LIVE_PROVIDERS)
         and record.snapshot is not None
         and record.snapshot.fetched_at <= now < record.snapshot.serve_until
     ]

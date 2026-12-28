@@ -18,7 +18,7 @@ def test_live_preview_reserves_before_fetch_and_requires_explicit_initialization
     if scenario == "demo":
         store.initialize(NewsState(mode="demo"))
 
-    async def fetch(provider, feed, token):
+    async def fetch(provider, feed):
         state = store.read()
         assert len(state.providers[provider].attempts) >= 1
         return demo_articles(provider, feed, datetime.now(UTC))
@@ -29,7 +29,6 @@ def test_live_preview_reserves_before_fetch_and_requires_explicit_initialization
         "confirm_quota_ready": scenario != "unconfirmed",
         "path": path,
         "marker": marker,
-        "tokens": {"marketaux": "test-token"},
         "fetcher": fetcher,
     }
     if scenario in ("unconfirmed", "no_permission", "demo"):
@@ -43,10 +42,10 @@ def test_live_preview_reserves_before_fetch_and_requires_explicit_initialization
     assert marker.exists()
     state = store.read()
     assert state.mode == "live"
-    assert len(state.providers["marketaux"].attempts) == 1
-    assert state.feeds["marketaux:overview"].snapshot is not None
+    assert len(state.providers["govuk"].attempts) == 2
+    assert state.feeds["govuk:overview"].snapshot is not None
     if scenario == "repeat":
         kwargs["confirm_quota_ready"] = False
         asyncio.run(prepare_preview(**kwargs))
-        assert len(store.read().providers["marketaux"].attempts) == 1
-    assert fetcher.await_count == 1
+        assert len(store.read().providers["govuk"].attempts) == 2
+    assert fetcher.await_count == 2

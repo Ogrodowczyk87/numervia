@@ -1,4 +1,4 @@
-"""Stop only configured Numervia resources after a trusted budget SNS event."""
+"""Stop configured Numervia resources after a trusted cost/traffic SNS event."""
 
 import json
 import os

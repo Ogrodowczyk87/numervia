@@ -14,6 +14,7 @@ import { createFrontendCachePolicy } from "./frontend-cache";
 import { importFrontendDomain } from "./frontend-domain";
 import { createFrontendDns } from "./frontend-dns";
 import { createCostGuard } from "./cost-guard";
+import { createApiTrafficGuard } from "./api-traffic-guard";
 import { createContentRefresh } from "./content-refresh";
 import { createBackendApi } from "./backend-api";
 import { createBackendUrl } from "./backend-url";
@@ -96,7 +97,10 @@ export class NumerviaStack extends Stack {
     grantContentStateRead(contentStateBucket, backendApi);
     configureContentStateRead(contentStateBucket, backendApi);
     const refresh = createContentRefresh(this, contentStateBucket);
-    createCostGuard(this, [backendApi, ...refresh.workers], refresh.schedules, distribution);
+    const shutdownTopic = createCostGuard(
+      this, [backendApi, ...refresh.workers], refresh.schedules, distribution
+    );
+    createApiTrafficGuard(this, backendApi, shutdownTopic);
     const backendUrl = createBackendUrl(backendApi);
 
     new CfnOutput(this, "BackendUrl", {

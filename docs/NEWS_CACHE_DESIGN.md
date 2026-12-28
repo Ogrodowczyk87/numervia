@@ -1,5 +1,7 @@
 # Wspólny cache i budżet zapytań dla Financial news
 
+> Aktualizacja: opis Marketaux/Currents poniżej jest historyczny i nie jest zgodą na ich uruchomienie. Currents jest wyłączony, Marketaux wstrzymany. Obecny adapter GOV.UK i zasady cache: [NEWS_SOURCES.md](NEWS_SOURCES.md).
+
 Aktualny status: modele, rezerwacje, odczyt i warunkowy zapis S3 oraz zadania CDK zrealizowano lokalnie. Ten dokument opisuje projekt; bieżące checkboxy są w [AWS_ROADMAP.md](AWS_ROADMAP.md), a konfiguracja zadań w [CONTENT_REFRESH.md](CONTENT_REFRESH.md). Produkcyjne newsy pozostają wyłączone do potwierdzenia warunków dostawców.
 
 Data: 8 listopada 2026. Zadanie: LL-049 — projekt przed wdrożeniem AWS.

@@ -14,7 +14,7 @@ def test_news_api_reads_saved_s3_state(monkeypatch):
     now = datetime(2026, 12, 1, 12, tzinfo=UTC)
 
     article = NewsArticle(
-        provider="marketaux",
+        provider="govuk",
         title="Example financial headline",
         url="https://example.com/news",
         source="example.com",
@@ -24,7 +24,7 @@ def test_news_api_reads_saved_s3_state(monkeypatch):
     state = NewsState(
         mode="live",
         feeds={
-            "marketaux:overview": StoredFeed(
+            "govuk:overview": StoredFeed(
                 snapshot=NewsSnapshot(
                     articles=[article],
                     fetched_at=now,

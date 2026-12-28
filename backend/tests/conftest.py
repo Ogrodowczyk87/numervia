@@ -137,3 +137,33 @@ def currents_article():
         "published": "2026-11-08 10:00:00 +0000",
         "image": "https://publisher.example/image.jpg",
     }
+
+
+@pytest.fixture
+def govuk_atom():
+    import xml.etree.ElementTree as ET
+
+    def create(entries=None):
+        root = ET.Element("feed", xmlns="http://www.w3.org/2005/Atom")
+        if entries is None:
+            entries = [{"title": "Example official finance update", "url": "https://www.gov.uk/government/news/example", "updated": "2026-12-28T12:00:00Z"}]
+        for item in entries:
+            entry = ET.SubElement(root, "entry")
+            ET.SubElement(entry, "title").text = item.get("title", "")
+            ET.SubElement(entry, "link", href=item.get("url", ""), rel="alternate")
+            if "updated" in item:
+                ET.SubElement(entry, "updated").text = item["updated"]
+            ET.SubElement(entry, "summary").text = "This body is deliberately not retained."
+        return ET.tostring(root)
+    return create
+
+
+@pytest.fixture
+def govuk_provider(monkeypatch, govuk_atom):
+    from unittest.mock import Mock
+
+    original = httpx.AsyncClient
+    responder = Mock(return_value=httpx.Response(200, content=govuk_atom()))
+    transport = httpx.MockTransport(lambda request: responder(request))
+    monkeypatch.setattr("app.news.refresh.httpx.AsyncClient", lambda **kwargs: original(transport=transport, **kwargs))
+    return responder

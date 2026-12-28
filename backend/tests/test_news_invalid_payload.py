@@ -1,8 +1,6 @@
-import asyncio
-
 import pytest
 
-from app.news.refresh import fetch_live
+from app.news.providers import parse_articles
 
 
 @pytest.mark.parametrize(
@@ -11,4 +9,4 @@ from app.news.refresh import fetch_live
 def test_news_invalid_payload(news_provider, provider_response, payload):
     news_provider.return_value = provider_response(payload)
     with pytest.raises((ValueError, TypeError, KeyError)):
-        asyncio.run(fetch_live("marketaux", "overview", "test-token"))
+        parse_articles("marketaux", payload)

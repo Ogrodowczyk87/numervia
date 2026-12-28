@@ -30,8 +30,14 @@ test('refresh infrastructure limits access and starts with disabled schedules', 
     assert.ok(serialized.includes(news ? 'news/state.json' : 'videos/state.json'));
     assert.ok(!serialized.includes(news ? 'videos/state.json' : 'news/state.json'));
     const secret = statements.find(s => s.Action === 'ssm:GetParameter');
-    assert.ok(secret);
-    assert.ok(!JSON.stringify(secret.Resource).includes(news ? 'youtube' : 'marketaux'));
+    if (news) {
+      assert.equal(secret, undefined);
+      assert.ok(!JSON.stringify(p.Environment).includes('_PARAMETER'));
+    } else {
+      assert.ok(secret);
+      assert.ok(JSON.stringify(secret.Resource).includes('youtube'));
+      assert.ok(!JSON.stringify(secret.Resource).includes('marketaux'));
+    }
     assert.ok(!JSON.stringify(statements).includes('s3:DeleteObject'));
   }
   const schedules = entries.filter(([, r]) => r.Type === 'AWS::Scheduler::Schedule');

@@ -1,12 +1,14 @@
 import re
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from typing import Literal
 from urllib.parse import urlsplit
 
 import httpx
 from pydantic import BaseModel, HttpUrl
 
-Provider = Literal["marketaux", "currents"]
+from app.news.policy import require_live_provider
+
+Provider = Literal["marketaux", "currents", "govuk"]
 Feed = Literal["overview", "housing"]
 HOUSING_HEADLINE = re.compile(
     r"\b(mortgage\w*|real estate|propert(?:y|ies)|housing|house prices?|"
@@ -31,33 +33,13 @@ class NewsArticle(BaseModel):
 async def request_news(
     client: httpx.AsyncClient, provider: Provider, token: str, feed: Feed = "overview"
 ) -> httpx.Response:
+    require_live_provider(provider)
     if provider == "marketaux":
         return await client.get(
             "https://api.marketaux.com/v1/news/all",
             params={"api_token": token, "language": "en", "limit": 3},
         )
-    if feed == "housing":
-        now = datetime.now(UTC)
-        return await client.get(
-            "https://api.currentsapi.services/v2/search",
-            headers={"Authorization": f"Bearer {token}"},
-            params={
-                "language": "en",
-                "keywords": "mortgage",
-                "start_date": (now - timedelta(days=7)).isoformat(),
-                "end_date": now.isoformat(),
-                "page_size": 20,
-            },
-        )
-    return await client.get(
-        "https://api.currentsapi.services/v2/latest-news",
-        headers={"Authorization": f"Bearer {token}"},
-        params={
-            "language": "en",
-            "category": "economy_business_finance",
-            "page_size": 20,
-        },
-    )
+    raise ValueError("Use the GOV.UK Atom adapter for live news")
 
 
 def parse_articles(provider: Provider, payload: dict) -> list[NewsArticle]:

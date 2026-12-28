@@ -5,8 +5,9 @@ from datetime import UTC, datetime
 from typing import Any
 
 from app.content.schedule import read_scheduled_time
+from app.news.policy import LIVE_FEEDS
 from app.news.providers import Feed, NewsArticle, Provider
-from app.news.refresh import FEEDS, TOLERANCE, refresh_feed, slot_at, utc
+from app.news.refresh import TOLERANCE, refresh_feed, slot_at, utc
 from app.news.s3_store import S3NewsStore
 from app.news.state import FeedKey
 
@@ -46,7 +47,7 @@ async def run_news_job(
 
     results = []
 
-    for key in sorted(FEEDS, key=last_refresh):
+    for key in sorted(LIVE_FEEDS, key=last_refresh):
         result = await refresh_feed(
             store,
             key,

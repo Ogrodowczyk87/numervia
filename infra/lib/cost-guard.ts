@@ -18,7 +18,7 @@ export function createCostGuard(
   functions: lambda.IFunction[],
   schedules: RefreshSchedule[],
   distribution: cloudfront.IDistribution
-): void {
+): sns.ITopic {
   const stack = Stack.of(scope);
   const email = new CfnParameter(scope, "BudgetAlertEmail", {
     type: "String",
@@ -118,4 +118,5 @@ export function createCostGuard(
     if (policy) budget.node.addDependency(policy);
   }
   new CfnOutput(scope, "CostShutdownFailureQueueUrl", { value: failures.queueUrl });
+  return shutdown;
 }

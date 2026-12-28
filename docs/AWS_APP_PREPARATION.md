@@ -1,5 +1,7 @@
 # Przygotowanie aplikacji do AWS — punkt 4
 
+> Aktualizacja: opis Marketaux/Currents poniżej jest historyczny i nie jest zgodą na ich uruchomienie. Currents jest wyłączony, Marketaux wstrzymany. Obecny adapter GOV.UK i zasady cache: [NEWS_SOURCES.md](NEWS_SOURCES.md).
+
 Aktualny stan: adapter API, odczyt S3, warunkowe aktualizacje, zadania odświeżające oraz paczka trzech Lambd są sprawdzone lokalnie. Lokalny stan live filmów jest utworzony i zweryfikowany. Osobno utworzono parametr YouTube w SSM SecureString (eu-west-1). Nie wykonano bootstrap/deploy stosu aplikacji ani pobierania filmów. Produkcyjne newsy pozostają wyłączone do potwierdzenia warunków dostawców. Szczegółowe statusy: [AWS_ROADMAP.md](AWS_ROADMAP.md).
 
 ## Adapter Lambda

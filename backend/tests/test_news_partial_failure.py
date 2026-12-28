@@ -3,11 +3,11 @@ import pytest
 from app.news.providers import NewsArticle
 
 
-@pytest.mark.parametrize("failed", ["marketaux", "currents"])
+@pytest.mark.parametrize("failed", ["marketaux", "govuk"])
 @pytest.mark.parametrize("age", [0, 7, 24])
 def test_news_partial_failure(news_client, saved_news, news_article, failed, age):
     store, _, save = saved_news
-    healthy = "currents" if failed == "marketaux" else "marketaux"
+    healthy = "govuk" if failed == "marketaux" else "marketaux"
     save(f"{healthy}:overview", [NewsArticle(**{**news_article, "provider": healthy})])
     save(
         f"{failed}:overview",
